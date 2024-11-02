@@ -20,6 +20,8 @@ public class Constants {
     // ----------------------------token
     public static final String REDIS_KEY_TOKEN_WEB = REDIS_KEY_PREFIX + "token:web:";
 
+    public static final String REDIS_KEY_TOKEN_ADMIN = REDIS_KEY_PREFIX + "token:admin:";
+
     public static final String COOKIE_TOKEN_WEB = "token";
 
     // ----------------------------时间（毫秒）

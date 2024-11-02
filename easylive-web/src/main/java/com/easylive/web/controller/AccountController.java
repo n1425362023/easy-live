@@ -2,13 +2,13 @@ package com.easylive.web.controller;
 
 import java.awt.*;
 import java.io.IOException;
-import java.util.Objects;
 
 import com.easylive.entity.component.RedisComponent;
+import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
-import com.easylive.entity.request.account.RegisterReqVO;
+import com.easylive.entity.request.account.WebRegisterReqVO;
 import com.easylive.entity.response.account.CheckCodeRspVO;
-import com.easylive.entity.request.account.LoginReqVO;
+import com.easylive.entity.request.account.WebLoginReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
 import com.easylive.service.UserInfoService;
@@ -16,6 +16,7 @@ import com.easylive.utils.StringTools;
 import com.wf.captcha.GifCaptcha;
 import com.wf.captcha.base.Captcha;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,7 +57,7 @@ public class AccountController extends ABaseController{
 	}
 
 	@PostMapping("/register")
-	public ResponseVO register(@Validated RegisterReqVO reqVO) {
+	public ResponseVO register(@Validated WebRegisterReqVO reqVO) {
 		try {
 			// 校验验证码
 			validateCheckCode(reqVO.getCheckCodeKey(), reqVO.getCheckCode());
@@ -71,7 +72,7 @@ public class AccountController extends ABaseController{
 	}
 
 	@PostMapping("/login")
-	public ResponseVO login(@Validated LoginReqVO reqVO, HttpServletResponse response) {
+	public ResponseVO login(@Validated WebLoginReqVO reqVO, HttpServletResponse response) {
 
 		try {
 			// 校验验证码
@@ -86,6 +87,31 @@ public class AccountController extends ABaseController{
 		} finally {
 			redisComponent.deleteCheckCodeByKey(reqVO.getCheckCodeKey());
 		}
+	}
+
+	/**
+	 * 自动登录, 续签token
+	 * @return
+	 */
+	@PostMapping("/autoLogin")
+	public ResponseVO autoLogin(HttpServletResponse response) {
+		TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+		if (ObjectUtils.isEmpty(tokenUserInfoDto)) {
+			return getSuccessResponseVO(null);
+		}
+		if (tokenUserInfoDto.getExpireAt() - System.currentTimeMillis() < Constants.REDIS_KEY_EXPIRES_ONE_DAY) {
+			// 续签token
+			redisComponent.saveTokenInfo(tokenUserInfoDto);
+		}
+		saveToken2Cookie(response, tokenUserInfoDto.getToken());
+		// TODO 设置粉丝数量，硬币数量，关注数量  dto中的对象
+		return getSuccessResponseVO(tokenUserInfoDto);
+	}
+
+	@PostMapping("/logout")
+	public ResponseVO logout(HttpServletResponse response) {
+		cleanToken(response);
+		return getSuccessResponseVO(null);
 	}
 
 

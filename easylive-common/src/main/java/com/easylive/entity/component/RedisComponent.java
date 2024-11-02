@@ -39,4 +39,22 @@ public class RedisComponent {
 
         redisUtils.setex(Constants.REDIS_KEY_TOKEN_WEB + token, tokenUserInfoDto, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 7);
     }
+
+    public TokenUserInfoDto getTokenUserInfoDto(String token) {
+        return (TokenUserInfoDto) redisUtils.get(Constants.REDIS_KEY_TOKEN_WEB + token);
+    }
+
+    public void deleteTokenUserInfoDto(String token) {
+        redisUtils.delete(Constants.REDIS_KEY_TOKEN_WEB + token);
+    }
+
+    public String saveTokenInfo4Admin(String account) {
+        String token = UUID.randomUUID().toString();
+        redisUtils.setex(Constants.REDIS_KEY_TOKEN_ADMIN + token, account, Constants.REDIS_KEY_EXPIRES_ONE_DAY);
+        return token;
+    }
+
+    public void deleteToken4Admin(String token) {
+        redisUtils.delete(Constants.REDIS_KEY_TOKEN_ADMIN + token);
+    }
 }

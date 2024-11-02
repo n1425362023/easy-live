@@ -1,11 +1,16 @@
 package com.easylive.web.controller;
+import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.utils.StringTools;
+import org.springframework.util.ObjectUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import javax.annotation.Resource;
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -16,6 +21,9 @@ public class ABaseController {
     protected static final String STATUC_SUCCESS = "success";
 
     protected static final String STATUC_ERROR = "error";
+
+    @Resource
+    private RedisComponent redisComponent;
 
     protected <T> ResponseVO getSuccessResponseVO(T t) {
         ResponseVO<T> responseVO = new ResponseVO<>();
@@ -84,5 +92,30 @@ public class ABaseController {
         cookie.setMaxAge(Constants.TIME_SECONDS_ONE_DAY * 7);
         cookie.setPath("/");
         response.addCookie(cookie);
+    }
+
+    protected TokenUserInfoDto getTokenUserInfoDto() {
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        String token = request.getHeader(Constants.COOKIE_TOKEN_WEB);
+        return redisComponent.getTokenUserInfoDto(token);
+    }
+
+    protected void cleanToken(HttpServletResponse response) {
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        Cookie[] cookies = request.getCookies();
+        if (ObjectUtils.isEmpty(cookies)) {
+            return;
+        }
+        for (Cookie cookie : cookies) {
+            if (cookie.getName().equals(Constants.COOKIE_TOKEN_WEB)) {
+                // 删除redis中的token
+                redisComponent.deleteTokenUserInfoDto(cookie.getValue());
+                // 设置cookie过期时间为0
+                cookie.setMaxAge(0);
+                cookie.setPath("/");
+                response.addCookie(cookie);
+                break;
+            }
+        }
     }
 }

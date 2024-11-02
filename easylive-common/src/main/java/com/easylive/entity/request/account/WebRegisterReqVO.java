@@ -11,7 +11,7 @@ import javax.validation.constraints.*;
  * @DateTime: 2024/11/2 18:49
  **/
 @Data
-public class RegisterReqVO {
+public class WebRegisterReqVO {
 
     @Email
     @Size(max = 150)

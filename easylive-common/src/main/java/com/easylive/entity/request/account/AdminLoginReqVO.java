@@ -10,14 +10,12 @@ import javax.validation.constraints.Pattern;
 /**
  * @Author: yudaxian
  * @Description: TODO
- * @DateTime: 2024/11/2 20:57
+ * @DateTime: 2024/11/3 0:06
  **/
 @Data
-public class LoginReqVO {
-
-    @Email
+public class AdminLoginReqVO {
     @NotBlank
-    private String email;
+    private String account;
 
     @NotBlank
     @Pattern(regexp = Constants.REGEX_PASSWORD)
@@ -28,5 +26,4 @@ public class LoginReqVO {
 
     @NotBlank
     private String checkCode;
-
 }
