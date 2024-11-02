@@ -9,13 +9,36 @@ public class Constants {
     /**
      * 项目 Redis key前缀
      */
-    private static final String REDIS_KEY_PREFIX = "easylive:";
+    public static final String REDIS_KEY_PREFIX = "easylive:";
+
+    // ----------------------------验证码
     /**
      * 验证码key
      */
     public static final String REDIS_KEY_CHECK_CODE = REDIS_KEY_PREFIX + "checkcode:";
+
+    // ----------------------------token
+    public static final String REDIS_KEY_TOKEN_WEB = REDIS_KEY_PREFIX + "token:web:";
+
+    public static final String COOKIE_TOKEN_WEB = "token";
+
+    // ----------------------------时间（毫秒）
     /**
      * 时间单位：60秒 （毫秒）
      */
     public static final Integer REDIS_KEY_EXPIRES_ONE_MINUTE = 1000 * 60;
+
+    public static final Long REDIS_KEY_EXPIRES_ONE_DAY = 1000 * 60 * 60 * 24L;
+
+    public static final Integer TIME_SECONDS_ONE_DAY = 60 * 60 * 24;
+
+
+    // ----------------------------初始硬币
+    public static final Integer INITIAL_COINS = 10;
+
+    // ----------------------------长度
+    public static final Integer LENGTH_10 = 10;
+
+    // ----------------------------密码
+    public static final String REGEX_PASSWORD = "^(?=.*\\d)(?=.*[a-zA-Z])[\\da-zA-Z~!@#$%^&*_]{8,}$";
 }

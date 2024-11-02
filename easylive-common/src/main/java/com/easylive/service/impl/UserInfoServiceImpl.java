@@ -1,9 +1,19 @@
 package com.easylive.service.impl;
 
+import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.component.RedisComponent;
+import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.enums.ThemeEnum;
+import com.easylive.entity.enums.UserSexEnum;
+import com.easylive.entity.enums.UserStatusEnum;
+import com.easylive.exception.BusinessException;
+import com.easylive.utils.CopyTools;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
@@ -14,6 +24,7 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserInfoMapper;
 import com.easylive.service.UserInfoService;
 import com.easylive.utils.StringTools;
+import org.springframework.util.ObjectUtils;
 
 
 /**
@@ -24,6 +35,9 @@ public class UserInfoServiceImpl implements UserInfoService {
 
 	@Resource
 	private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
+
+	@Resource
+	private RedisComponent redisComponent;
 
 	/**
 	 * 根据条件查询列表
@@ -174,5 +188,63 @@ public class UserInfoServiceImpl implements UserInfoService {
 	@Override
 	public Integer deleteUserInfoByNickName(String nickName) {
 		return this.userInfoMapper.deleteByNickName(nickName);
+	}
+
+	@Override
+	public void register(String email, String registerPassword, String nickName) {
+
+		UserInfo userInfoByEmail = userInfoMapper.selectByEmail(email);
+		if (!ObjectUtils.isEmpty(userInfoByEmail)) {
+			throw new BusinessException("邮箱已被注册");
+		}
+
+		UserInfo userInfoByNickName = userInfoMapper.selectByEmail(nickName);
+		if (!ObjectUtils.isEmpty(userInfoByNickName)) {
+			throw new BusinessException("昵称已被使用");
+		}
+
+		Date cudDate = new Date();
+
+		UserInfo userInfo = new UserInfo();
+		userInfo.setUserId(StringTools.getRandomNumber(Constants.LENGTH_10));
+		userInfo.setEmail(email);
+		userInfo.setPassword(StringTools.encodePassword(registerPassword));
+		userInfo.setNickName(nickName);
+		userInfo.setSex(UserSexEnum.UNKNOWN.getCode());
+		userInfo.setJoinTime(cudDate);
+		userInfo.setStatus(UserStatusEnum.NORMAL.getCode());
+
+		// 初始硬币
+		userInfo.setCurrentIconCount(Constants.INITIAL_COINS);
+		userInfo.setTotalIconCount(Constants.INITIAL_COINS);
+		// 主题
+		userInfo.setTheme(ThemeEnum.DEFAULT.getCode());
+
+		userInfoMapper.insert(userInfo);
+	}
+
+	@Override
+	public TokenUserInfoDto login(String email, String password, String ipAddr) {
+		UserInfo userInfo = userInfoMapper.selectByEmail(email);
+		// 校验用户名密码
+		if (ObjectUtils.isEmpty(userInfo) || !Objects.equals(password, userInfo.getPassword())) {
+			throw new BusinessException("用户名或密码错误");
+		}
+
+		if (Objects.equals(userInfo.getStatus(), UserStatusEnum.DISABLED.getCode())) {
+			throw new BusinessException("用户已被禁用");
+		}
+
+		// 更细登录时间，IP
+		UserInfo updateUserInfo = new UserInfo();
+		updateUserInfo.setLastLoginTime(new Date());
+		updateUserInfo.setLastLoginIp(ipAddr);
+		userInfoMapper.updateByUserId(updateUserInfo, userInfo.getUserId());
+
+		// 返回DTO
+		TokenUserInfoDto tokenUserInfoDto = CopyTools.copy(userInfo, TokenUserInfoDto.class);
+		redisComponent.saveTokenInfo(tokenUserInfoDto);
+
+		return tokenUserInfoDto;
 	}
 }

@@ -1,4 +1,4 @@
-package com.easylive.entity.response;
+package com.easylive.entity.response.account;
 
 /**
  * @Author: yudaxian

@@ -1,6 +1,7 @@
 package com.easylive.entity.component;
 
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.redis.RedisUtils;
 import org.springframework.stereotype.Component;
 
@@ -21,5 +22,21 @@ public class RedisComponent {
         String checkCodeKey = UUID.randomUUID().toString();
         redisUtils.setex(Constants.REDIS_KEY_CHECK_CODE + checkCodeKey, code, Constants.REDIS_KEY_EXPIRES_ONE_MINUTE);
         return checkCodeKey;
+    }
+
+    public String getCheckCodeByKey(String checkCodeKey) {
+        return (String) redisUtils.get(Constants.REDIS_KEY_CHECK_CODE + checkCodeKey);
+    }
+
+    public void deleteCheckCodeByKey(String checkCodeKey) {
+        redisUtils.delete(Constants.REDIS_KEY_CHECK_CODE + checkCodeKey);
+    }
+
+    public void saveTokenInfo(TokenUserInfoDto tokenUserInfoDto) {
+        String token = UUID.randomUUID().toString();
+        tokenUserInfoDto.setExpireAt(System.currentTimeMillis() + Constants.REDIS_KEY_EXPIRES_ONE_DAY * 7);
+        tokenUserInfoDto.setToken(token);
+
+        redisUtils.setex(Constants.REDIS_KEY_TOKEN_WEB + token, tokenUserInfoDto, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 7);
     }
 }

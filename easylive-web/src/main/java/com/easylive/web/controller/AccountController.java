@@ -2,24 +2,27 @@ package com.easylive.web.controller;
 
 import java.awt.*;
 import java.io.IOException;
-import java.util.List;
+import java.util.Objects;
 
 import com.easylive.entity.component.RedisComponent;
-import com.easylive.entity.query.UserInfoQuery;
-import com.easylive.entity.po.UserInfo;
-import com.easylive.entity.response.CheckCodeRspVO;
+import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.request.account.RegisterReqVO;
+import com.easylive.entity.response.account.CheckCodeRspVO;
+import com.easylive.entity.request.account.LoginReqVO;
 import com.easylive.entity.vo.ResponseVO;
-import com.easylive.redis.RedisUtils;
+import com.easylive.exception.BusinessException;
 import com.easylive.service.UserInfoService;
+import com.easylive.utils.StringTools;
 import com.wf.captcha.GifCaptcha;
 import com.wf.captcha.base.Captcha;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 
 /**
  * 用户信息表 Controller
@@ -41,7 +44,7 @@ public class AccountController extends ABaseController{
 		gifCaptcha.setFont(Captcha.FONT_1);
 
 		String code = gifCaptcha.text();
-		log.info("验证码：" + code);
+		log.info("登录验证码：{}", code);
 
 		String captchaBase64 = gifCaptcha.toBase64();
 		String checkCodeKey = redisComponent.saveCheckCode(code);
@@ -50,6 +53,51 @@ public class AccountController extends ABaseController{
 		checkCodeRspVO.setCheckCodeKey(checkCodeKey);
 		checkCodeRspVO.setCheckCode(captchaBase64);
 		return getSuccessResponseVO(checkCodeRspVO);
+	}
+
+	@PostMapping("/register")
+	public ResponseVO register(@Validated RegisterReqVO reqVO) {
+		try {
+			// 校验验证码
+			validateCheckCode(reqVO.getCheckCodeKey(), reqVO.getCheckCode());
+
+			// 注册
+			userInfoService.register(reqVO.getEmail(), reqVO.getRegisterPassword(), reqVO.getNickName());
+
+			return getSuccessResponseVO(null);
+		} finally {
+			redisComponent.deleteCheckCodeByKey(reqVO.getCheckCodeKey());
+		}
+	}
+
+	@PostMapping("/login")
+	public ResponseVO login(@Validated LoginReqVO reqVO, HttpServletResponse response) {
+
+		try {
+			// 校验验证码
+			validateCheckCode(reqVO.getCheckCodeKey(), reqVO.getCheckCode());
+
+			// 获取IP
+			String ipAddr = getIpAddr();
+			TokenUserInfoDto tokenUserInfoDto = userInfoService.login(reqVO.getEmail(), reqVO.getPassword(), ipAddr);
+			saveToken2Cookie(response, tokenUserInfoDto.getToken());
+			// TODO 设置粉丝数量，硬币数量，关注数量  dto中的对象
+			return getSuccessResponseVO(tokenUserInfoDto);
+		} finally {
+			redisComponent.deleteCheckCodeByKey(reqVO.getCheckCodeKey());
+		}
+	}
+
+
+	private void validateCheckCode(String checkCodeKey, String checkCode) {
+		String redisCheckCode = redisComponent.getCheckCodeByKey(checkCodeKey);
+		if (StringTools.isEmpty(redisCheckCode)) {
+			throw new BusinessException("验证码已过期，请重新获取");
+		}
+
+		if (!redisCheckCode.equalsIgnoreCase(checkCode)) {
+			throw new BusinessException("验证码错误");
+		}
 	}
 
 }

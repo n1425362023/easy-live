@@ -2,6 +2,7 @@ package com.easylive.service;
 
 import java.util.List;
 
+import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.query.UserInfoQuery;
 import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.vo.PaginationResultVO;
@@ -105,4 +106,20 @@ public interface UserInfoService {
 	 */
 	Integer deleteUserInfoByNickName(String nickName);
 
+	/**
+	 * 注册
+	 * @param email
+	 * @param registerPassword
+	 * @param nickName
+	 */
+    void register(String email, String registerPassword, String nickName);
+
+	/**
+	 * 登录
+	 * @param email
+	 * @param password
+	 * @param ipAddr
+	 * @return
+	 */
+	TokenUserInfoDto login(String email, String password, String ipAddr);
 }
