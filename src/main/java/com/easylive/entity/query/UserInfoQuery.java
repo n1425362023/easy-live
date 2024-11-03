@@ -38,7 +38,7 @@ public class UserInfoQuery extends BaseParam {
 	private String passwordFuzzy;
 
 	/**
-	 * 0:女，1：男，0：未知
+	 * 0:女，1：男，2：未知
 	 */
 	private Integer sex;
 

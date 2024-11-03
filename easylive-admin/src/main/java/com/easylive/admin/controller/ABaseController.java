@@ -91,9 +91,9 @@ public class ABaseController {
      * @param token
      */
     protected void saveToken2Cookie(HttpServletResponse response, String token) {
-        Cookie cookie = new Cookie(Constants.COOKIE_TOKEN_WEB, token);
-        // 设置cookie有效期为7天
-        cookie.setMaxAge(Constants.TIME_SECONDS_ONE_DAY);
+        Cookie cookie = new Cookie(Constants.COOKIE_TOKEN_ADMIN, token);
+        // 设置cookie有效期为当前会话级别
+        cookie.setMaxAge(-1);
         cookie.setPath("/");
         response.addCookie(cookie);
     }
@@ -105,7 +105,7 @@ public class ABaseController {
             return;
         }
         for (Cookie cookie : cookies) {
-            if (cookie.getName().equals(Constants.COOKIE_TOKEN_WEB)) {
+            if (cookie.getName().equals(Constants.COOKIE_TOKEN_ADMIN)) {
                 // 删除redis中的token
                 redisComponent.deleteToken4Admin(cookie.getValue());
                 // 设置cookie过期时间为0

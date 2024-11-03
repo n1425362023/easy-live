@@ -24,6 +24,8 @@ public class Constants {
 
     public static final String COOKIE_TOKEN_WEB = "token";
 
+    public static final String COOKIE_TOKEN_ADMIN = "adminToken";
+
     // ----------------------------时间（毫秒）
     /**
      * 时间单位：60秒 （毫秒）

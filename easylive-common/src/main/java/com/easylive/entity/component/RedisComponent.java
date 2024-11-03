@@ -54,6 +54,10 @@ public class RedisComponent {
         return token;
     }
 
+    public String getAdminAccountByToken(String token) {
+        return (String) redisUtils.get(Constants.REDIS_KEY_TOKEN_ADMIN + token);
+    }
+
     public void deleteToken4Admin(String token) {
         redisUtils.delete(Constants.REDIS_KEY_TOKEN_ADMIN + token);
     }
