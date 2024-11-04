@@ -40,7 +40,9 @@ public class Constants {
     // ----------------------------初始硬币
     public static final Integer INITIAL_COINS = 10;
 
-    // ----------------------------长度
+    // ----------------------------数字
+    public static final Integer ZERO = 0;
+
     public static final Integer LENGTH_10 = 10;
 
     // ----------------------------密码

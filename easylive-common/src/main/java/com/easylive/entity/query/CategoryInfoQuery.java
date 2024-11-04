@@ -51,6 +51,28 @@ public class CategoryInfoQuery extends BaseParam {
 	 */
 	private Integer sort;
 
+	/**
+	 * 删除分类时，删除父分类以及子分类
+	 */
+	private Integer categoryIdOrPCategoryId;
+
+	private Boolean convert2Tree;
+
+	public Boolean getConvert2Tree() {
+		return convert2Tree;
+	}
+
+	public void setConvert2Tree(Boolean convert2Tree) {
+		this.convert2Tree = convert2Tree;
+	}
+
+	public Integer getCategoryIdOrPCategoryId() {
+		return categoryIdOrPCategoryId;
+	}
+
+	public void setCategoryIdOrPCategoryId(Integer categoryIdOrPCategoryId) {
+		this.categoryIdOrPCategoryId = categoryIdOrPCategoryId;
+	}
 
 	public void setCategoryId(Integer categoryId){
 		this.categoryId = categoryId;

@@ -2,9 +2,12 @@ package com.easylive.admin.controller;
 
 import com.easylive.entity.po.CategoryInfo;
 import com.easylive.entity.query.CategoryInfoQuery;
+import com.easylive.entity.request.category.AdminChangeSortReqVO;
+import com.easylive.entity.request.category.AdminDelCategoryReqVO;
 import com.easylive.entity.request.category.AdminSaveCategoryReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.service.CategoryInfoService;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,13 +36,14 @@ public class CategoryController extends ABaseController {
         // 先按照排序吗查询
         CategoryInfoQuery query = new CategoryInfoQuery();
         query.setOrderBy("sort asc");
+        query.setConvert2Tree(true);
         List<CategoryInfo> list = categoryInfoService.findListByParam(query);
 
         return getSuccessResponseVO(list);
     }
 
     @PostMapping("/saveCategory")
-    public ResponseVO saveCategory(AdminSaveCategoryReqVO reqVO) {
+    public ResponseVO saveCategory(@Validated AdminSaveCategoryReqVO reqVO) {
 
         CategoryInfo categoryInfo = new CategoryInfo();
         categoryInfo.setCategoryId(reqVO.getCategoryId());
@@ -54,4 +58,19 @@ public class CategoryController extends ABaseController {
         return getSuccessResponseVO(null);
     }
 
+    @PostMapping("/delCategory")
+    public ResponseVO deleteCategory(@Validated AdminDelCategoryReqVO reqVO) {
+
+        categoryInfoService.delCategory(reqVO.getCategoryId());
+
+        return getSuccessResponseVO(null);
+    }
+
+    @PostMapping("/changeSort")
+    public ResponseVO changeSort(@Validated AdminChangeSortReqVO reqVO) {
+
+        categoryInfoService.changeSort(reqVO.getPCategoryId(), reqVO.getCategoryIds());
+
+        return getSuccessResponseVO(null);
+    }
 }

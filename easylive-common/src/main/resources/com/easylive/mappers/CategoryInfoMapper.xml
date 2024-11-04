@@ -50,6 +50,9 @@
 			<if test="query.sort != null">
 				 and  c.sort = #{query.sort}
 			</if>
+			<if test="query.categoryIdOrPCategoryId != null">
+				and c.category_id = #{query.categoryIdOrPCategoryId} or c.p_category_id = #{query.categoryIdOrPCategoryId}
+			</if>
 	</sql>
 	<!-- 通用条件列-->
 	<sql id="base_condition">
@@ -370,6 +373,12 @@
 			</if>
  		 </set>
  		 where category_code=#{categoryCode}
+	</update>
+	<update id="updateSortBatch">
+		<foreach collection="categoryInfoList" separator=";" item="item">
+			update category_info set sort = #{item.sort} where
+			 category_id = #{item.categoryId} and p_category_id = #{item.pCategoryId}
+		</foreach>
 	</update>
 
 	<!-- 根据CategoryCode删除-->

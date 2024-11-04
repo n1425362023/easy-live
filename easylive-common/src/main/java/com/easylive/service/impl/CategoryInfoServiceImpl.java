@@ -1,10 +1,12 @@
 package com.easylive.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.constants.Constants;
 import com.easylive.exception.BusinessException;
 import org.springframework.stereotype.Service;
 
@@ -33,7 +35,37 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 	 */
 	@Override
 	public List<CategoryInfo> findListByParam(CategoryInfoQuery param) {
-		return this.categoryInfoMapper.selectList(param);
+		List<CategoryInfo> list = this.categoryInfoMapper.selectList(param);
+		if (param.getConvert2Tree() != null && param.getConvert2Tree()) {
+			list = convertLine2Tree(list, Constants.ZERO);
+		}
+		return list;
+	}
+
+	/**
+	 * 将线性结构转换为树形结构，需要在CategoryInfo中提供children属性
+	 * @param dataList
+	 * @param pid  0表示根节点
+	 * @return
+	 */
+	private List<CategoryInfo> convertLine2Tree(List<CategoryInfo> dataList, Integer pid) {
+		List<CategoryInfo> result = new ArrayList<>();
+		/**
+		 * 遍历所有节点
+		 */
+		for (CategoryInfo m : dataList) {
+			/**
+			 * 如果当前节点的父级ID等于传入的父级ID，则说明是它的子节点
+			 */
+			if (m.getCategoryId() != null && m.getpCategoryId() != null && m.getpCategoryId().equals(pid)) {
+				/**
+				 * 递归查找子节点
+				 */
+				m.setChildren(convertLine2Tree(dataList, m.getCategoryId()));
+				result.add(m);
+			}
+		}
+		return result;
 	}
 
 	/**
@@ -181,7 +213,56 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 			categoryInfoMapper.insert(bean);
 		} else {
 			// 修改
+			categoryInfoMapper.updateByCategoryId(bean, bean.getCategoryId());
 		}
+	}
+
+	@Override
+	public void delCategory(Integer categoryId) {
+		// TODO 查询分类下是否有视频，有则不能删除
+
+		/**
+		 * 删除父分类时，子分类也要删除，需要修改xml Mybatis语句
+		 */
+		CategoryInfoQuery query = new CategoryInfoQuery();
+		query.setCategoryIdOrPCategoryId(categoryId);
+		categoryInfoMapper.deleteByParam(query);
+
+		/**
+		 * 分类查出来放缓存中，系统中很多地方需要用，并且不是经常修改，不需要每次都查数据库
+		 */
+		// TODO 刷新缓存
+
+	}
+
+	/**
+	 * 修改分类排序
+	 * @param pCategoryId 0 或者 其他父分类ID
+	 * @param categoryIds
+	 */
+	@Override
+	public void changeSort(Integer pCategoryId, String categoryIds) {
+		/**
+		 * 前端已经做了排序，这里只需要修改排序码即可
+		 */
+		String[] categoryIdArray = categoryIds.split(",");
+		List<CategoryInfo> categoryInfoList = new ArrayList<>();
+
+		Integer sort = 0;
+		for (String categoryId : categoryIdArray) {
+			CategoryInfo categoryInfo = new CategoryInfo();
+			categoryInfo.setpCategoryId(pCategoryId);
+			categoryInfo.setCategoryId(Integer.valueOf(categoryId));
+			/**
+			 * 重新排序即可，排序码从1开始，需要用++i
+			 */
+			categoryInfo.setSort(++sort);
+			categoryInfoList.add(categoryInfo);
+		}
+
+		categoryInfoMapper.updateSortBatch(categoryInfoList);
+
+		// TODO 刷新缓存，缓存使用方便，但是修改时需要刷新
 
 	}
 }

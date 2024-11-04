@@ -49,8 +49,8 @@ public class AppInterceptor implements HandlerInterceptor {
             return true;
         } else {
 //            setResponse(response, ResponseCodeEnum.CODE_404);
-            setResponse(response, ResponseCodeEnum.CODE_403);
-            return false;
+            throw new BusinessException("404 Not Found");
+//            return false;
         }
     }
 
