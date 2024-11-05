@@ -3,9 +3,11 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.exception.BusinessException;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 
 
 public class StringTools {
@@ -63,4 +65,38 @@ public class StringTools {
         return RandomStringUtils.random(length, false, true);
     }
 
+    public static String getRandomString(Integer length) {
+        return RandomStringUtils.random(length, true, false);
+    }
+
+    /**
+     * 判断路径是否合法，不合法的肯定是调接口的
+     * @param path
+     * @return
+     */
+    public static boolean pathIsOk(String path) {
+        if (StringTools.isEmpty(path)) {
+            return true;
+        }
+        if (path.contains("../") || path.contains("..\\")) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 获取文件后缀名
+     * @param originalFilename
+     * @return
+     */
+    public static String getFileSuffix(String originalFilename) {
+        if (StringTools.isEmpty(originalFilename) || originalFilename.lastIndexOf(".") == -1) {
+            throw new BusinessException("非法文件");
+        }
+        String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
+        if (!Arrays.asList("jpeg", "jpg", "svg", "png", "webp").contains(suffix)) {
+            throw new BusinessException("文件格式有误");
+        }
+        return suffix;
+    }
 }

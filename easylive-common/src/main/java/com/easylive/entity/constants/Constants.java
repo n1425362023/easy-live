@@ -11,7 +11,20 @@ public class Constants {
      */
     public static final String REDIS_KEY_PREFIX = "easylive:";
 
-    // ----------------------------验证码
+    // ----------------------------前缀
+
+    public static final String REDIS_KEY_CATEGORY_LIST = REDIS_KEY_PREFIX + "category:list:";
+
+    public static final String FILE_FOLDER = "/file/";
+
+    public static final String FILE_VIDEO = "video/";
+
+    public static final String FILE_COVER = "cover/";
+
+    public static final String FILE_TEMP = "temp/";
+
+    public static final String IMAGE_THUMBNAIL_SUFFIX = "_thumbnail.jpg";
+
     /**
      * 验证码key
      */
@@ -45,6 +58,9 @@ public class Constants {
 
     public static final Integer LENGTH_10 = 10;
 
+    public static final Integer LENGTH_30 = 30;
+
     // ----------------------------密码
     public static final String REGEX_PASSWORD = "^(?=.*\\d)(?=.*[a-zA-Z])[\\da-zA-Z~!@#$%^&*_]{8,}$";
+
 }

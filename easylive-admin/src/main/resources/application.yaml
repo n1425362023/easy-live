@@ -24,7 +24,7 @@ spring:
       connection-timeout: 30000
       connection-test-query: SELECT 1
   redis:
-    database: 0
+    database: 3
     host: 127.0.0.1
     port: 6379
     jedis:
@@ -47,3 +47,5 @@ log:
 admin:
   account: admin
   password: test123456
+
+showFFmpegLog: true

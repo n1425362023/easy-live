@@ -22,4 +22,7 @@ public class AppConfig {
 
     @Value("${admin.password:}")
     private String adminPassword;
+
+    @Value("${showFFmpegLog:true}")
+    private Boolean showFfmpegLog;
 }

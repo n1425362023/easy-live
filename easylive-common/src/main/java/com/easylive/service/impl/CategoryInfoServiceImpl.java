@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
 import com.easylive.exception.BusinessException;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,9 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
 	@Resource
 	private CategoryInfoMapper<CategoryInfo, CategoryInfoQuery> categoryInfoMapper;
+
+	@Resource
+	private RedisComponent redisComponent;
 
 	/**
 	 * 根据条件查询列表
@@ -215,6 +219,7 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 			// 修改
 			categoryInfoMapper.updateByCategoryId(bean, bean.getCategoryId());
 		}
+		save2Redis();
 	}
 
 	@Override
@@ -231,7 +236,7 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 		/**
 		 * 分类查出来放缓存中，系统中很多地方需要用，并且不是经常修改，不需要每次都查数据库
 		 */
-		// TODO 刷新缓存
+		save2Redis();
 
 	}
 
@@ -262,7 +267,15 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
 		categoryInfoMapper.updateSortBatch(categoryInfoList);
 
-		// TODO 刷新缓存，缓存使用方便，但是修改时需要刷新
+		save2Redis();
 
+	}
+
+	private void save2Redis() {
+		CategoryInfoQuery query = new CategoryInfoQuery();
+		query.setOrderBy("sort asc");
+		query.setConvert2Tree(true);
+		List<CategoryInfo> list = findListByParam(query);
+		redisComponent.saveCategoryInfo(list);
 	}
 }
