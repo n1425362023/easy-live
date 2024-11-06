@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 
 /**
- *  Controller
+ * 分类表 Controller
  */
 @RestController("categoryInfoController")
 @RequestMapping("/categoryInfo")
