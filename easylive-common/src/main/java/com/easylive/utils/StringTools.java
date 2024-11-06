@@ -94,7 +94,7 @@ public class StringTools {
             throw new BusinessException("非法文件");
         }
         String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-        if (!Arrays.asList("jpeg", "jpg", "svg", "png", "webp").contains(suffix)) {
+        if (!Arrays.asList(".jpeg", ".jpg", ".svg", ".png", ".webp").contains(suffix)) {
             throw new BusinessException("文件格式有误");
         }
         return suffix;

@@ -271,6 +271,16 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
 	}
 
+	@Override
+	public List<CategoryInfo> getAllCategoryList() {
+		List<CategoryInfo> categoryInfo = redisComponent.getCategoryInfo();
+		// 如果缓存中没有数据，则从数据库中查询并保存到缓存中
+		if (categoryInfo.isEmpty()) {
+			save2Redis();
+		}
+		return categoryInfo;
+	}
+
 	private void save2Redis() {
 		CategoryInfoQuery query = new CategoryInfoQuery();
 		query.setOrderBy("sort asc");

@@ -67,4 +67,8 @@ public class RedisComponent {
     public void saveCategoryInfo(List<CategoryInfo> list) {
         redisUtils.set(Constants.REDIS_KEY_CATEGORY_LIST, list);
     }
+
+    public List<CategoryInfo> getCategoryInfo() {
+        return (List<CategoryInfo>) redisUtils.get(Constants.REDIS_KEY_CATEGORY_LIST);
+    }
 }

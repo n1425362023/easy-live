@@ -99,7 +99,6 @@ public class FileController extends ABaseController {
         /**
          * 判断文件后缀是否合法
          */
-        // TODO 校验文件后缀
         if (fileSuffix == null) {
             throw new BusinessException(ResponseCodeEnum.CODE_600);
         }
