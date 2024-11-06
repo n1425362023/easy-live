@@ -4,6 +4,7 @@ package com.easylive.entity.enums;
 public enum DateTimePatternEnum {
     YYYY_MM_DD_HH_MM_SS("yyyy-MM-dd HH:mm:ss"),
     YYYYMM("yyyyMM"),
+    YYYYMMDD("yyyyMMdd"),
     YYYY_MM_DD("yyyy-MM-dd");
 
     private String pattern;

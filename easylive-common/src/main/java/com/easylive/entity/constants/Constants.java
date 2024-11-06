@@ -15,6 +15,10 @@ public class Constants {
 
     public static final String REDIS_KEY_CATEGORY_LIST = REDIS_KEY_PREFIX + "category:list:";
 
+    public static final String REDIS_KEY_PRE_UPLOAD_VIDEO = REDIS_KEY_PREFIX + "uploading:";
+
+    public static final String REDIS_KEY_SYS_SETTING = REDIS_KEY_PREFIX + "sysSetting:";
+
     public static final String FILE_FOLDER = "/file/";
 
     public static final String FILE_VIDEO = "video/";
@@ -58,7 +62,11 @@ public class Constants {
 
     public static final Integer LENGTH_10 = 10;
 
+    public static final Integer LENGTH_20 = 20;
+
     public static final Integer LENGTH_30 = 30;
+
+    public static final Long SIZE_1MB = 1024 * 1024L;
 
     // ----------------------------密码
     public static final String REGEX_PASSWORD = "^(?=.*\\d)(?=.*[a-zA-Z])[\\da-zA-Z~!@#$%^&*_]{8,}$";

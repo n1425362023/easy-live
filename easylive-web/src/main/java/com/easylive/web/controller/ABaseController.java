@@ -86,6 +86,11 @@ public class ABaseController {
         return ip;
     }
 
+    /**
+     * 保存token到cookie中
+     * @param response
+     * @param token
+     */
     protected void saveToken2Cookie(HttpServletResponse response, String token) {
         Cookie cookie = new Cookie(Constants.COOKIE_TOKEN_WEB, token);
         // 设置cookie有效期为7天
@@ -94,6 +99,10 @@ public class ABaseController {
         response.addCookie(cookie);
     }
 
+    /**
+     * 获取登录用户信息
+     * @return
+     */
     protected TokenUserInfoDto getTokenUserInfoDto() {
         HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
         String token = request.getHeader(Constants.COOKIE_TOKEN_WEB);
