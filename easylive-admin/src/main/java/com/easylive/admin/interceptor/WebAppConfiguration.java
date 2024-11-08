@@ -8,7 +8,7 @@ import javax.annotation.Resource;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: admin模块的拦截器配置
  * @DateTime: 2024/11/3 14:56
  **/
 @Configuration

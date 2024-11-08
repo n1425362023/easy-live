@@ -21,7 +21,7 @@ import java.util.Objects;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: admin拦截器
  * @DateTime: 2024/11/3 14:57
  **/
 @Component

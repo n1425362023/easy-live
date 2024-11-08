@@ -129,4 +129,8 @@ public class RedisComponent {
         redisUtils.setex(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadFileDto.getUploadId() + ":",
                 uploadFileDto, Constants.REDIS_KEY_EXPIRES_ONE_DAY);
     }
+
+    public void delUploadFileDto(String userId, String uploadId) {
+        redisUtils.delete(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadId + ":");
+    }
 }

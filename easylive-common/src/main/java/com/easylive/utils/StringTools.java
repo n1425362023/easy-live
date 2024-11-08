@@ -99,4 +99,14 @@ public class StringTools {
         }
         return suffix;
     }
+
+    /**
+     * 校验文件是否合法。然后生成一个随机30位字符串作为文件名
+     * @param originalFilename
+     * @return
+     */
+    public static String getImageFileName(String originalFilename) {
+        String fileSuffix = getFileSuffix(originalFilename);
+        return getRandomString(Constants.LENGTH_30) + fileSuffix;
+    }
 }

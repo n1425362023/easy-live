@@ -5,7 +5,7 @@ import lombok.Getter;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: 用户状态
  * @DateTime: 2024/11/2 19:46
  **/
 @AllArgsConstructor

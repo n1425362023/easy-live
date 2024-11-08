@@ -10,7 +10,9 @@ import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.request.category.AdminGetSourceReqVO;
 import com.easylive.entity.request.category.AdminUploadImageReqVO;
+import com.easylive.entity.request.file.WebFileDelUploadVideoReqVO;
 import com.easylive.entity.request.file.WebFilePreUploadVideoReqVO;
+import com.easylive.entity.request.file.WebFileUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileUploadVideoReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
@@ -18,6 +20,7 @@ import com.easylive.utils.DateUtil;
 import com.easylive.utils.FFmpegUtils;
 import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +35,6 @@ import java.util.Date;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
  * @DateTime: 2024/11/5 21:38
  **/
 @RestController
@@ -42,6 +44,9 @@ public class FileController extends ABaseController {
 
     @Resource
     private AppConfig appConfig;
+
+    @Resource
+    private FFmpegUtils fFmpegUtils;
 
     @Resource
     private RedisComponent redisComponent;
@@ -129,6 +134,53 @@ public class FileController extends ABaseController {
         redisComponent.updateUploadFileDto(tokenUserInfoDto.getUserId(), uploadFileDto);
 
         return getSuccessResponseVO(null);
+    }
+
+    @PostMapping("/delUploadVideo")
+    public ResponseVO delUploadVideo(@Validated WebFileDelUploadVideoReqVO reqVO) throws IOException {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        String uploadId = reqVO.getUploadId();
+        UploadingFileDto uploadFileDto = redisComponent.getUploadFileDto(tokenUserInfoDto.getUserId(), uploadId);
+
+        if (ObjectUtils.isEmpty(uploadFileDto)) {
+            throw new BusinessException("视频不存在请重新上传");
+        }
+
+        // 删除临时文件
+        String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_TEMP + uploadFileDto.getFilePath();
+
+        File file = new File(folder);
+        if (file.exists()) {
+            FileUtils.deleteDirectory(file);
+        }
+
+        // 删除redis中的记录
+        redisComponent.delUploadFileDto(tokenUserInfoDto.getUserId(), uploadId);
+
+        return getSuccessResponseVO(uploadId);
+    }
+
+    @PostMapping("/uploadImage")
+    public ResponseVO uploadImage(@Validated WebFileUploadImageReqVO reqVO) throws IOException {
+        String day = DateUtil.format(new Date(), DateTimePatternEnum.YYYYMMDD.getPattern());
+
+        String folder = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_COVER + day;
+        File file = new File(folder);
+        if (!file.exists()) {
+            file.mkdirs();
+        }
+
+        String fileName = StringTools.getImageFileName(reqVO.getFile().getOriginalFilename());
+        String filePath = folder + "/" + fileName;
+
+        reqVO.getFile().transferTo(new File(filePath));
+
+        if (reqVO.getCreateThumbnail()) {
+            fFmpegUtils.createImageThumbnail(filePath);
+        }
+
+        return getSuccessResponseVO(Constants.FILE_COVER + day + "/" + fileName);
     }
 
 

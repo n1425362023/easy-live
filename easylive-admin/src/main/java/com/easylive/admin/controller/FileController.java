@@ -25,7 +25,7 @@ import java.util.Date;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: admin端文件上传下载控制器
  * @DateTime: 2024/11/5 21:38
  **/
 @RestController
@@ -67,9 +67,7 @@ public class FileController extends ABaseController {
         /**
          * 获取上传的文件名，获取后缀，在服务端生成新的文件名，防止重复
          */
-        String suffix = StringTools.getFileSuffix(originalFilename);
-
-        String realName = StringTools.getRandomString(Constants.LENGTH_30) + suffix;
+        String realName = StringTools.getImageFileName(originalFilename);
         String filePath = folder + "/" + realName;
         try {
             /**

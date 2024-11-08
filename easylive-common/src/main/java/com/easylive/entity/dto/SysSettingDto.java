@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: 系统设置DTO
  * @DateTime: 2024/11/6 22:32
  **/
 @Data

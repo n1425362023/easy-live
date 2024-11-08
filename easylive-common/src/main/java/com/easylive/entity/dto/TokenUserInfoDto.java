@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: TokenUserInfoDto
  * @DateTime: 2024/11/2 21:18
  **/
 @Data

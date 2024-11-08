@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * @Author: yudaxian
- * @Description: TODO
+ * @Description: 全局配置类
  * @DateTime: 2024/11/3 0:08
  **/
 @Configuration
