@@ -7,6 +7,7 @@ import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.po.CategoryInfo;
+import com.easylive.entity.po.VideoInfoFilePost;
 import com.easylive.redis.RedisUtils;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.StringTools;
@@ -131,6 +132,29 @@ public class RedisComponent {
     }
 
     public void delUploadFileDto(String userId, String uploadId) {
+        redisUtils.delete(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadId + ":");
+    }
+
+    public void addFile2DelMQ(String videoId, List<String> deleteFilePathList) {
+        /**
+         * 将要删除的文件路径列表放入Redis的列表中，并设置过期时间为7天，审核通过后，这个文件才能被删除
+         */
+        redisUtils.lpushAll(Constants.REDIS_KEY_FILE_DEL + videoId, deleteFilePathList, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 7);
+    }
+
+    public void addFile2TransferMQ(List<VideoInfoFilePost> addFileList) {
+        redisUtils.lpushAll(Constants.REDIS_KEY_FILE_ADD, addFileList, 0);
+    }
+
+    /**
+     * 使用list结构实现轻量的消息队列，lpush实现入队，rpop实现出队
+     * @return
+     */
+    public VideoInfoFilePost getFileTransferQueue() {
+        return (VideoInfoFilePost) redisUtils.rpop(Constants.REDIS_KEY_FILE_ADD);
+    }
+
+    public void deleteUploadFileDto(String userId, String uploadId) {
         redisUtils.delete(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadId + ":");
     }
 }

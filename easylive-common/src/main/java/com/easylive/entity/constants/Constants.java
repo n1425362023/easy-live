@@ -19,6 +19,16 @@ public class Constants {
 
     public static final String REDIS_KEY_SYS_SETTING = REDIS_KEY_PREFIX + "sysSetting:";
 
+    /**
+     * redis 删除消息队列key
+     */
+    public static final String REDIS_KEY_FILE_DEL = REDIS_KEY_PREFIX + "queue:del:";
+
+    /**
+     * redis 添加文件队列key，永不过期
+     */
+    public static final String REDIS_KEY_FILE_ADD = REDIS_KEY_PREFIX + "queue:transfer:";
+
     public static final String FILE_FOLDER = "/file/";
 
     public static final String FILE_VIDEO = "video/";
@@ -28,6 +38,11 @@ public class Constants {
     public static final String FILE_TEMP = "temp/";
 
     public static final String IMAGE_THUMBNAIL_SUFFIX = "_thumbnail.jpg";
+
+    /**
+     * 临时视频文件名
+     */
+    public static final String TEMP_VIDEO_NAME = "/temp.mp4";
 
     /**
      * 验证码key
@@ -59,6 +74,8 @@ public class Constants {
 
     // ----------------------------数字
     public static final Integer ZERO = 0;
+
+    public static final Integer LENGTH_2 = 2;
 
     public static final Integer LENGTH_10 = 10;
 

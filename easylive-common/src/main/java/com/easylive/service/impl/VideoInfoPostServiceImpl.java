@@ -1,12 +1,25 @@
 package com.easylive.service.impl;
 
-import java.util.List;
-
+import java.io.File;
+import java.io.RandomAccessFile;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.annotation.Resource;
-
+import com.easylive.entity.component.RedisComponent;
+import com.easylive.entity.config.AppConfig;
+import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.UploadingFileDto;
+import com.easylive.entity.enums.*;
+import com.easylive.entity.po.VideoInfoFilePost;
+import com.easylive.entity.query.VideoInfoFilePostQuery;
+import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoFilePostMapper;
+import com.easylive.utils.FFmpegUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
+import org.apache.http.impl.nio.reactor.ExceptionEvent;
 import org.springframework.stereotype.Service;
-
-import com.easylive.entity.enums.PageSize;
 import com.easylive.entity.query.VideoInfoPostQuery;
 import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.vo.PaginationResultVO;
@@ -14,16 +27,31 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.VideoInfoPostMapper;
 import com.easylive.service.VideoInfoPostService;
 import com.easylive.utils.StringTools;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 
 
 /**
  * 视频信息（审核用） 业务接口实现
  */
 @Service("videoInfoPostService")
+@Slf4j
 public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 	@Resource
 	private VideoInfoPostMapper<VideoInfoPost, VideoInfoPostQuery> videoInfoPostMapper;
+
+	@Resource
+	private RedisComponent redisComponent;
+
+	@Resource
+	private AppConfig appConfig;
+
+	@Resource
+	private FFmpegUtils fFmpegUtils;
+
+	@Resource
+	private VideoInfoFilePostMapper<VideoInfoFilePost, VideoInfoFilePostQuery> videoInfoFilePostMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -126,5 +154,260 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 	@Override
 	public Integer deleteVideoInfoPostByVideoId(String videoId) {
 		return this.videoInfoPostMapper.deleteByVideoId(videoId);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void saveVideoInfoPost(VideoInfoPost videoInfoPost, List<VideoInfoFilePost> uploadFilePostList) {
+		/**
+		 * 系统配置：视频总分片数
+		 */
+		Integer videoPCount = redisComponent.getSysSetting().getVideoPCount();
+		if (uploadFilePostList.size() > videoPCount) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		String videoId = videoInfoPost.getVideoId();
+		// 修改参数校验
+		if (!StringTools.isEmpty(videoId)) {
+			VideoInfoPost dbVideoInfoPost = videoInfoPostMapper.selectByVideoId(videoInfoPost.getVideoId());
+			if (ObjectUtils.isEmpty(dbVideoInfoPost)) {
+				throw new BusinessException(ResponseCodeEnum.CODE_600);
+			}
+			/**
+			 * 转码中和审核中不嫩修改
+			 */
+			VideoStatusEnum videoStatusEnum = VideoStatusEnum.getByStatus(dbVideoInfoPost.getStatus());
+			if (videoStatusEnum.equals(VideoStatusEnum.STATUS0) || videoStatusEnum.equals(VideoStatusEnum.STATUS2)) {
+				throw new BusinessException(ResponseCodeEnum.CODE_600);
+			}
+		}
+
+		Date curDate = new Date();
+		List<VideoInfoFilePost> deleteFileList = new ArrayList<>();
+		List<VideoInfoFilePost> addFileList = uploadFilePostList;
+		if (StringTools.isEmpty(videoId)) {
+			// 新增
+			videoId = StringTools.getRandomString(Constants.LENGTH_10);
+			videoInfoPost.setVideoId(videoId);
+			videoInfoPost.setCreateTime(curDate);
+			videoInfoPost.setLastUpdateTime(curDate);
+			videoInfoPost.setStatus(VideoStatusEnum.STATUS0.getStatus());
+			videoInfoPostMapper.insert(videoInfoPost);
+		} else {
+			// 修改
+			/**
+			 * 查出数据中已经有的文件，然后与传入的做对比，看看有什么差异
+			 */
+			VideoInfoFilePostQuery filePostQuery = new VideoInfoFilePostQuery();
+			filePostQuery.setVideoId(videoId);
+			filePostQuery.setUserId(videoInfoPost.getUserId());
+			List<VideoInfoFilePost> dbVideoFilePostList = videoInfoFilePostMapper.selectList(filePostQuery);
+			// 将数据库中查出的记录转换成map，即当前已经上传的文件
+			/**
+			 * 将传过来的文件转换成map，即要上传的文件
+			 * i -> i.getUploadId() 键生成器，uploadId
+			 * Function.identity() 值生成器，返回原值
+			 * (data1, data2) -> data2 合并函数，处理键冲突，如果有多个重复的键，会选择后一个，后一个覆盖前一个的值
+			 */
+			Map<String, VideoInfoFilePost> uploadFileMap =
+					uploadFilePostList.stream().collect(
+							Collectors.toMap(i -> i.getUploadId(), Function.identity(), (data1, data2) -> data2));
+
+			Boolean updateFileName = false;
+			/**
+			 * 遍历数据库中的文件，传过来的跟数据库里的做对比
+			 */
+			for (VideoInfoFilePost filePost : dbVideoFilePostList) {
+				VideoInfoFilePost updateFile = uploadFileMap.get(filePost.getUploadId());
+				// 如果传过来的文件中没有这个文件（说明这个文件是新增的），则删除数据库中的文件
+				if (ObjectUtils.isEmpty(updateFile)) {
+					deleteFileList.add(filePost);
+				} else if (!Objects.equals(updateFile.getFileName(), filePost.getFileName())) {
+					// 如果传过来的文件有，但是文件名不一样，则更新数据库中的文件名
+					updateFileName = true;
+				}
+			}
+			// 遍历传过来的文件，找出fildId为空的，即要新增的文件
+			addFileList = uploadFilePostList.stream().filter(i -> i.getFileId() == null).collect(Collectors.toList());
+
+			// 修改的时候，更改最后更新时间
+			videoInfoPost.setLastUpdateTime(curDate);
+
+			/**
+			 * 如果修改了，则需要改变审核状态
+			 */
+			Boolean changeVideoInfo = this.changeVideoInfo(videoInfoPost);
+			if (addFileList != null && !addFileList.isEmpty()) {
+				// 如果新增了文件，需要改变为转码中状态，如果是删除文件，则不需要改变状态
+				videoInfoPost.setStatus(VideoStatusEnum.STATUS0.getStatus());
+			} else if (changeVideoInfo || updateFileName) {
+				// 修改了视频信息或者文件名，改为审核中
+				videoInfoPost.setStatus(VideoStatusEnum.STATUS2.getStatus());
+			}
+
+			videoInfoPostMapper.updateByVideoId(videoInfoPost, videoId);
+		}
+
+		// 删除要删除的文件
+		if (!deleteFileList.isEmpty()) {
+			List<String> deleteFileIdList = deleteFileList.stream().map(i -> i.getFileId()).collect(Collectors.toList());
+			// 删除数据库中的记录
+			videoInfoFilePostMapper.deleteBatchByFileId(deleteFileIdList, videoInfoPost.getUserId());
+			// 利用 redis 消息队列，删除文件
+			/**
+			 * 删除文件是个很费时间的操作，所以使用redis消息队列异步处理
+			 */
+			List<String> deleteFilePathList = deleteFileList.stream().map(i -> i.getFilePath()).collect(Collectors.toList());
+			redisComponent.addFile2DelMQ(videoId, deleteFilePathList);
+		}
+
+		// 更新或插入文件记录表
+		Integer index = 1;
+		for (VideoInfoFilePost filePost : uploadFilePostList) {
+			filePost.setFileIndex(index++);
+			filePost.setVideoId(videoId);
+			filePost.setUserId(videoInfoPost.getUserId());
+			if (StringTools.isEmpty(filePost.getFileId())) {
+				// 新增的
+				filePost.setFileId(StringTools.getRandomString(Constants.LENGTH_20));
+				filePost.setUpdateType(VideoFileUpdateTypeEnum.UPDATED.getCode());
+				filePost.setTransferResult(VideoFileTransferResultEnum.TRANSFERRING.getCode());
+			}
+		}
+
+		videoInfoFilePostMapper.insertBatch(uploadFilePostList);
+
+		/**
+		 * addFileList 在新增的情况下，默认就是传过来的文件
+		 */
+		if (!ObjectUtils.isEmpty(addFileList) && !addFileList.isEmpty()) {
+			// 加到消息队列中
+			for (VideoInfoFilePost filePost : addFileList) {
+				filePost.setVideoId(videoId);
+				filePost.setUserId(videoInfoPost.getUserId());
+			}
+			redisComponent.addFile2TransferMQ(addFileList);
+		}
+
+	}
+
+	/**
+	 * 看是否修改了视频信息
+	 * @param videoInfoPost 页面上传过来的视频信息
+	 * @return
+	 */
+	private Boolean changeVideoInfo(VideoInfoPost videoInfoPost) {
+		VideoInfoPost dbVideoInfoPost = videoInfoPostMapper.selectByVideoId(videoInfoPost.getVideoId());
+
+		// 标题，封面，简介，标签
+		if (!videoInfoPost.getVideoName().equals(dbVideoInfoPost.getVideoName()) ||
+		    !videoInfoPost.getVideoCover().equals(dbVideoInfoPost.getVideoCover()) ||
+		    !videoInfoPost.getIntroduction().equals(dbVideoInfoPost.getIntroduction()) ||
+			!videoInfoPost.getTags().equals(dbVideoInfoPost.getTags())
+		    ) {
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * 处理文件，使用ffmpeg将切片转码成mp4
+	 * @param videoInfoFilePost
+	 */
+	@Override
+	public void transferVideoFile(VideoInfoFilePost videoInfoFilePost) {
+		VideoInfoFilePost uploadFilePost = new VideoInfoFilePost();
+		try {
+			// 获取文件信息，拿到路径
+			UploadingFileDto uploadFileDto = redisComponent.getUploadFileDto(videoInfoFilePost.getUserId(), videoInfoFilePost.getUploadId());
+
+			// 获取临时路径
+			String tempFilePath = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_TEMP + uploadFileDto.getFilePath();
+			File tempFolder = new File(tempFilePath);
+
+			// 转换到目标路径中
+			String targetFilePath = appConfig.getProjectFolder() + Constants.FILE_FOLDER + Constants.FILE_VIDEO + uploadFileDto.getFilePath();
+			File targetFolder = new File(targetFilePath);
+
+			FileUtils.copyDirectory(tempFolder, targetFolder);
+
+			// 删除临时文件夹以及redis中的记录
+			FileUtils.forceDelete(tempFolder);
+			redisComponent.deleteUploadFileDto(uploadFilePost.getUserId(), videoInfoFilePost.getUploadId());
+
+			// 合并目标文件（都是分片）
+			String completeVideo = targetFilePath + Constants.TEMP_VIDEO_NAME;
+			union(targetFilePath, completeVideo, true);
+
+			/**
+			 * 通过ffmpeg获取播放时长
+			 */
+			Integer duration = fFmpegUtils.getVideoInfoDuration(completeVideo);
+			// 赋值
+			uploadFilePost.setDuration(duration);
+			uploadFilePost.setFileSize(new File(completeVideo).length());
+			uploadFilePost.setFilePath(Constants.FILE_VIDEO + uploadFileDto.getFilePath());
+			uploadFilePost.setTransferResult(VideoFileTransferResultEnum.SUCCESS.getCode());
+
+			/**
+			 * 把合并后的 mp4文件转换成 ts文件，真正播放的是 ts文件
+			 */
+			convertVideo2Ts(completeVideo);
+
+		} catch (Exception e) {
+			log.error("转码失败", e);
+		} finally {
+
+		}
+	}
+
+	private void convertVideo2Ts(String completeVideo) {
+
+	}
+
+	/**
+	 * 将临时目录中的文件拷贝到正式目录中，然后删除临时目录，将正式目录中的视频合并到当前目录下，.mp4
+	 * @param ditPath  目标文件（分片文件）   xxxx/xxxxx
+	 * @param toFilePath 合并生成文件的地址   xxxx/temp.mp4
+	 * @param delSource  是否要删除分片文件
+	 */
+	private void union(String ditPath, String toFilePath, Boolean delSource) {
+		File dir = new File(ditPath);
+		if (!dir.exists()) {
+			throw new BusinessException("目录不存在");
+		}
+		File[] fileList = dir.listFiles();
+		File targetFile = new File(toFilePath);
+		try (RandomAccessFile writeFile = new RandomAccessFile(targetFile, "rw")) {
+			byte[] b = new byte[1024 * 1024];
+			for (int i = 0; i < fileList.length; i++) {
+				int len = -1;
+				File chunkFile = new File(ditPath + File.separator + i);
+				RandomAccessFile readFile = null;
+				try {
+					readFile = new RandomAccessFile(chunkFile, "r");
+					while ((len = readFile.read(b)) != -1) {
+						writeFile.write(b, 0, len);
+					}
+				} catch (Exception e) {
+					log.error("合并分片失败", e);
+					throw new BusinessException("合并分片失败");
+				} finally {
+					if (readFile!= null) {
+						readFile.close();
+					}
+				}
+			}
+
+		} catch (Exception e) {
+			log.error("合并文件失败", e);
+			throw new BusinessException("合并文件失败");
+		} finally {
+			if (delSource) {
+				for (int i = 0; i < fileList.length; i++) {
+					fileList[i].delete();
+				}
+			}
+		}
 	}
 }

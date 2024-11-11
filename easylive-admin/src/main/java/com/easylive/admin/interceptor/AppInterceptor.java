@@ -77,7 +77,7 @@ public class AppInterceptor implements HandlerInterceptor {
         ajaxResponse.setCode(responseCodeEnum.getCode());
         ajaxResponse.setInfo(responseCodeEnum.getMsg());
         ajaxResponse.setStatus("error");
-        response.getWriter().write(JsonUtil.toStr(ajaxResponse));
+        response.getWriter().write(JsonUtil.convertObjToStr(ajaxResponse));
         response.getWriter().flush();
     }
 }

@@ -5,6 +5,7 @@ import com.easylive.entity.constants.Constants;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 
 /**
  * @Author: yudaxian
@@ -31,6 +32,23 @@ public class FFmpegUtils {
          * 用这个工具类执行命令，显示执行日志
          */
         ProcessUtils.executeCommand(CMD, appConfig.getShowFfmpegLog());
+    }
+
+    /**
+     * 获取视频时长
+     * @param completeVideo
+     */
+    public Integer getVideoInfoDuration(String completeVideo) {
+        final String CMD_GET_CODE = "ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 \"%s\"";
+        String cmd = String.format(CMD_GET_CODE, completeVideo);
+        String result = ProcessUtils.executeCommand(cmd, appConfig.getShowFfmpegLog());
+        if (StringTools.isEmpty(result)) {
+            return 0;
+        }
+        // 去除换行部分
+        result = result.replace("\n", "");
+        // 转换为整数
+        return new BigDecimal(result).intValue();
     }
 
 }
