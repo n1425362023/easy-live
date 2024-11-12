@@ -525,5 +525,8 @@
 	<select id="selectByUploadIdAndUserId" resultMap="base_result_map" >
 		select <include refid="base_column_list" /> from video_info_file_post v where upload_id=#{uploadId} and user_id=#{userId}
 	</select>
+    <select id="sumDuration" resultType="java.lang.Integer">
+		select ifnull(sum(duration), 0) from video_info_file_post v where video_id = #{videoId}
+	</select>
 
 </mapper>

@@ -356,13 +356,62 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 		} catch (Exception e) {
 			log.error("转码失败", e);
+			uploadFilePost.setTransferResult(VideoFileTransferResultEnum.FAILED.getCode());
 		} finally {
+			// 更新数据库中的记录
+			videoInfoFilePostMapper.updateByUploadIdAndUserId(uploadFilePost, videoInfoFilePost.getUploadId(), videoInfoFilePost.getUserId());
 
+			VideoInfoFilePostQuery filePostQuery = new VideoInfoFilePostQuery();
+			filePostQuery.setVideoId(videoInfoFilePost.getVideoId());
+			filePostQuery.setTransferResult(VideoFileTransferResultEnum.FAILED.getCode());
+			Integer failCount = videoInfoFilePostMapper.selectCount(filePostQuery);
+			if (failCount > 0) {
+				// 如果有失败的，更新视频状态
+				VideoInfoPost videoUpdate = new VideoInfoPost();
+				videoUpdate.setStatus(VideoStatusEnum.STATUS1.getStatus());
+				videoInfoPostMapper.updateByVideoId(videoUpdate, videoInfoFilePost.getVideoId());
+				return;
+			}
+			// 再查转码中的
+			filePostQuery.setTransferResult(VideoFileTransferResultEnum.TRANSFERRING.getCode());
+			Integer transferringCount = videoInfoFilePostMapper.selectCount(filePostQuery);
+			if (transferringCount == 0) {
+				// 算总共的时间，比如有两个分p，每个分p有10秒，那么总共有20秒
+				Integer duration = videoInfoFilePostMapper.sumDuration(videoInfoFilePost.getVideoId());
+				// 此时已经转码成功，变成审核中
+				VideoInfoPost videoUpdate = new VideoInfoPost();
+				videoUpdate.setStatus(VideoStatusEnum.STATUS2.getStatus());
+				videoUpdate.setDuration(duration);
+				videoInfoPostMapper.updateByVideoId(videoUpdate, videoInfoFilePost.getVideoId());
+			}
 		}
 	}
 
+	/**
+	 * 最终只保留 .ts 切片文件和 m3u8索引文件
+	 * @param completeVideo
+	 */
 	private void convertVideo2Ts(String completeVideo) {
-
+		File videoFile = new File(completeVideo);
+		// ts文件的存放路径
+		File tsFolder = videoFile.getParentFile();
+		String codec = fFmpegUtils.getVideoCodec(completeVideo);
+		// hevc编码的是一种高压缩率的编码格式，需要转换成h264，因为有的浏览器不支持hevc
+		if (Constants.VIDEO_CODE_HEVC.equals(codec)) {
+			/**
+			 * 比如有一个原视频，叫 1.mp4，然后copy成了 1_temp.mp4，
+			 * 又把 1_temp.mp4 转码成了 1.mp4 就相当于把最初的 hevc编码格式的1.mp4文件转换成了 mp4编码格式的1.mp4文件
+			 * 最后再把temp文件删除掉
+			 */
+			String newFileName = completeVideo + Constants.VIDEO_TEMP_FILE_SUFFIX;
+			// 相当于把这个文件copy成一个新的文件
+			new File(completeVideo).renameTo(new File(newFileName));
+			fFmpegUtils.convertHevc2Mp4(newFileName, completeVideo);
+			// 删除临时文件
+			new File(newFileName).delete();
+		}
+		fFmpegUtils.convertVideo2Ts(tsFolder, completeVideo);
+		videoFile.delete();
 	}
 
 	/**
