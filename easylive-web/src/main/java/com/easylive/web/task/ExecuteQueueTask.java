@@ -35,7 +35,7 @@ public class ExecuteQueueTask {
     /**
      * postConstruct 表示启动项目后就执行该方法
      */
-//    @PostConstruct
+    @PostConstruct
     public void consumeTransferFileQueue() {
         /**
          * 需要启动一个线程，不然就阻塞了主线程，会卡住
@@ -50,6 +50,7 @@ public class ExecuteQueueTask {
                          * 线程休眠5秒，防止无限循环
                          */
                         Thread.sleep(5000);
+                        continue;
                     }
                     videoInfoPostService.transferVideoFile(videoInfoFilePost);
                 } catch (Exception e) {

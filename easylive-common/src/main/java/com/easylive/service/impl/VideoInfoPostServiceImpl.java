@@ -333,7 +333,7 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 			// 删除临时文件夹以及redis中的记录
 			FileUtils.forceDelete(tempFolder);
-			redisComponent.deleteUploadFileDto(uploadFilePost.getUserId(), videoInfoFilePost.getUploadId());
+			redisComponent.deleteUploadFileDto(videoInfoFilePost.getUserId(), videoInfoFilePost.getUploadId());
 
 			// 合并目标文件（都是分片）
 			String completeVideo = targetFilePath + Constants.TEMP_VIDEO_NAME;
