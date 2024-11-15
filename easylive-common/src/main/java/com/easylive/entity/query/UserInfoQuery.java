@@ -1,7 +1,5 @@
 package com.easylive.entity.query;
 
-import java.util.Date;
-
 
 /**
  * 用户信息表参数
@@ -38,9 +36,16 @@ public class UserInfoQuery extends BaseParam {
 	private String passwordFuzzy;
 
 	/**
-	 * 0:女，1：男，0：未知
+	 * 0:女，1：男，2：未知
 	 */
 	private Integer sex;
+
+	/**
+	 * 头像
+	 */
+	private String avatar;
+
+	private String avatarFuzzy;
 
 	/**
 	 * 出生日期
@@ -186,6 +191,22 @@ public class UserInfoQuery extends BaseParam {
 
 	public Integer getSex(){
 		return this.sex;
+	}
+
+	public void setAvatar(String avatar){
+		this.avatar = avatar;
+	}
+
+	public String getAvatar(){
+		return this.avatar;
+	}
+
+	public void setAvatarFuzzy(String avatarFuzzy){
+		this.avatarFuzzy = avatarFuzzy;
+	}
+
+	public String getAvatarFuzzy(){
+		return this.avatarFuzzy;
 	}
 
 	public void setBirthday(String birthday){

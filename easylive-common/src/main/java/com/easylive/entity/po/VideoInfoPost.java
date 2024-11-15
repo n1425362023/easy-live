@@ -1,7 +1,9 @@
 package com.easylive.entity.po;
 
+import java.io.Serial;
 import java.util.Date;
 import com.easylive.entity.enums.DateTimePatternEnum;
+import com.easylive.entity.enums.VideoStatusEnum;
 import com.easylive.utils.DateUtil;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -12,9 +14,11 @@ import java.io.Serializable;
 /**
  * 视频信息（审核用）
  */
-public class VideoInfoPost implements Serializable {
+public class VideoInfoPost extends VideoInfo implements Serializable {
 
 
+	@Serial
+	private static final long serialVersionUID = -6291921308723011282L;
 	/**
 	 * 视频ID
 	 */
@@ -94,6 +98,16 @@ public class VideoInfoPost implements Serializable {
 	 */
 	private Integer duration;
 
+	private String statusName;
+
+	public String getStatusName() {
+		VideoStatusEnum videoStatusEnum = VideoStatusEnum.getByStatus(status);
+		return videoStatusEnum == null ? "" : videoStatusEnum.getDesc();
+	}
+
+	public void setStatusName(String statusName) {
+		this.statusName = statusName;
+	}
 
 	public void setVideoId(String videoId){
 		this.videoId = videoId;

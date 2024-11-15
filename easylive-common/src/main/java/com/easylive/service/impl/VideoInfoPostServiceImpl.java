@@ -1,6 +1,7 @@
 package com.easylive.service.impl;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.*;
 import java.util.function.Function;
@@ -9,21 +10,25 @@ import javax.annotation.Resource;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.enums.*;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.po.VideoInfoFile;
 import com.easylive.entity.po.VideoInfoFilePost;
-import com.easylive.entity.query.VideoInfoFilePostQuery;
+import com.easylive.entity.query.*;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoFileMapper;
 import com.easylive.mappers.VideoInfoFilePostMapper;
+import com.easylive.mappers.VideoInfoMapper;
+import com.easylive.utils.CopyTools;
 import com.easylive.utils.FFmpegUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.http.impl.nio.reactor.ExceptionEvent;
 import org.springframework.stereotype.Service;
-import com.easylive.entity.query.VideoInfoPostQuery;
 import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.vo.PaginationResultVO;
-import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.VideoInfoPostMapper;
 import com.easylive.service.VideoInfoPostService;
 import com.easylive.utils.StringTools;
@@ -52,6 +57,13 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 	@Resource
 	private VideoInfoFilePostMapper<VideoInfoFilePost, VideoInfoFilePostQuery> videoInfoFilePostMapper;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
+
+	@Resource
+	private VideoInfoFileMapper<VideoInfoFile, VideoInfoFileQuery> videoInfoFileMapper;
+
 
 	/**
 	 * 根据条件查询列表
@@ -458,5 +470,106 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 				}
 			}
 		}
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void auditVideo(String videoId, Integer status, String reason) {
+		VideoInfoPost videoInfoPost = videoInfoPostMapper.selectByVideoId(videoId);
+		VideoStatusEnum videoStatusEnum = VideoStatusEnum.getByStatus(status);
+		/**
+		 * 假如没查找视频，或者审核状态不是2的，或者审核不通过并且没写原因，请求参数错误
+		 *
+		 */
+		if (ObjectUtils.isEmpty(videoInfoPost) || (Objects.equals(videoStatusEnum, VideoStatusEnum.STATUS4)
+													&& StringTools.isEmpty(reason))) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		// 更新状态
+		VideoInfoPost updateVideo = new VideoInfoPost();
+		updateVideo.setStatus(status);
+		VideoInfoPostQuery videoInfoPostQuery = new VideoInfoPostQuery();
+		videoInfoPostQuery.setStatus(VideoStatusEnum.STATUS2.getStatus());
+		videoInfoPostQuery.setVideoId(videoId);
+
+		/**
+		 * 这里需要考虑乐观锁问题，必须是从审核中转换为其他状态，因此更新时需要加上 where state = 2 条件
+		 */
+		Integer updateCount = videoInfoPostMapper.updateByParam(updateVideo, videoInfoPostQuery);
+		if (updateCount == 0) {
+			throw new BusinessException("请检查视频是否已经审核，请刷新后重试");
+		}
+		videoInfoPost.setStatus(status);
+
+		/**
+		 * 需要把file改成没有更新的状态
+		 */
+		VideoInfoFilePost updateFile = new VideoInfoFilePost();
+		updateFile.setUpdateType(VideoFileUpdateTypeEnum.NO_UPDATE.getCode());
+
+		VideoInfoFilePostQuery filePostQuery = new VideoInfoFilePostQuery();
+		filePostQuery.setVideoId(videoId);
+		videoInfoFilePostMapper.updateByParam(updateFile, filePostQuery);
+
+		/**
+		 * 审核不通过，直接return
+		 */
+		if (status.equals(VideoStatusEnum.STATUS4.getStatus())) {
+			return;
+		}
+
+		/**
+		 * 需要判断用户是不是第一次审核通过，如果是，需要给用户加硬币的
+		 */
+		VideoInfo dbVideoInfo = videoInfoMapper.selectByVideoId(videoId);
+		if (ObjectUtils.isEmpty(dbVideoInfo)) {
+			// 这里需要给用户加硬币
+			SysSettingDto sysSetting = redisComponent.getSysSetting();
+			// TODO 给用户加硬币
+		}
+		/**
+		 * 拷贝对象到查看表中
+		 */
+		VideoInfo videoInfo = CopyTools.copy(videoInfoPost, VideoInfo.class);
+		videoInfoMapper.insertOrUpdate(videoInfo);
+
+		/**
+		 * 将正式表中的文件信息先删除，然后再插入，简单，不需要一个一个对比再修改
+		 */
+		VideoInfoFileQuery videoInfoFileQuery = new VideoInfoFileQuery();
+		videoInfoFileQuery.setVideoId(videoId);
+		videoInfoFileMapper.deleteByParam(videoInfoFileQuery);
+
+		VideoInfoFilePostQuery videoInfoFilePostQuery = new VideoInfoFilePostQuery();
+		videoInfoFilePostQuery.setVideoId(videoId);
+		List<VideoInfoFilePost> videoInfoFilePosts = videoInfoFilePostMapper.selectList(videoInfoFilePostQuery);
+
+		List<VideoInfoFile> videoInfoFiles = CopyTools.copyList(videoInfoFilePosts, VideoInfoFile.class);
+		videoInfoFileMapper.insertBatch(videoInfoFiles);
+
+		/**
+		 * 删除文件：如果是修改后再审核，如果用户删除了原来的视频，需要从redis中取出删除文件的路径集合
+		 */
+		List<String> delFilePathList = redisComponent.getDelFileList(videoId);
+		if (delFilePathList != null && !delFilePathList.isEmpty()) {
+			for (String delFilePath : delFilePathList) {
+				File file = new File(appConfig.getProjectFolder() + Constants.FILE_FOLDER + delFilePath);
+				if (file.exists()) {
+                    try {
+                        FileUtils.deleteDirectory(file);
+                    } catch (IOException e) {
+                        log.error("删除文件失败", e);
+                    }
+                }
+			}
+		}
+
+		/**
+		 * 删除redis中的记录
+		 */
+		redisComponent.clearDeleteFileList(videoId);
+
+		// TODO 审核通过后保存信息到ES里头，其实也可以用定时任务查询，因为有create_time和update_time字段，可以根据这两个字段来判断是否需要更新ES
+
 	}
 }

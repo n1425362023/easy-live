@@ -13,8 +13,10 @@
 		<result column="email" property="email"  />
 		<!--密码-->
 		<result column="password" property="password"  />
-		<!--0:女，1：男，0：未知-->
+		<!--0:女，1：男，2：未知-->
 		<result column="sex" property="sex"  />
+		<!--头像-->
+		<result column="avatar" property="avatar"  />
 		<!--出生日期-->
 		<result column="birthday" property="birthday"  />
 		<!--学校-->
@@ -43,9 +45,9 @@
 	<!-- 通用查询结果列-->
 	<sql id="base_column_list">
 		 u.user_id,u.nick_name,u.email,u.password,u.sex,
-		 u.birthday,u.school,u.person_introduction,u.join_time,u.last_login_time,
-		 u.last_login_ip,u.status,u.notice_info,u.total_icon_count,u.current_icon_count,
-		 u.theme
+		 u.avatar,u.birthday,u.school,u.person_introduction,u.join_time,
+		 u.last_login_time,u.last_login_ip,u.status,u.notice_info,u.total_icon_count,
+		 u.current_icon_count,u.theme
 	</sql>
 
 	<sql id="base_condition_filed">
@@ -63,6 +65,9 @@
 			</if>
 			<if test="query.sex != null">
 				 and  u.sex = #{query.sex}
+			</if>
+			<if test="query.avatar != null and query.avatar!=''">
+				 and  u.avatar = #{query.avatar}
 			</if>
 			<if test="query.birthday != null and query.birthday!=''">
 				 and  u.birthday = #{query.birthday}
@@ -120,6 +125,9 @@
 			</if>
 			<if test="query.passwordFuzzy!= null  and query.passwordFuzzy!=''">
 				 and  u.password like concat('%', #{query.passwordFuzzy}, '%')
+			</if>
+			<if test="query.avatarFuzzy!= null  and query.avatarFuzzy!=''">
+				 and  u.avatar like concat('%', #{query.avatarFuzzy}, '%')
 			</if>
 			<if test="query.birthdayFuzzy!= null  and query.birthdayFuzzy!=''">
 				 and  u.birthday like concat('%', #{query.birthdayFuzzy}, '%')
@@ -186,6 +194,9 @@
 			<if test="bean.sex != null">
 				 sex,
 			</if>
+			<if test="bean.avatar != null">
+				 avatar,
+			</if>
 			<if test="bean.birthday != null">
 				 birthday,
 			</if>
@@ -235,6 +246,9 @@
 			</if>
 			<if test="bean.sex!=null">
 				 #{bean.sex},
+			</if>
+			<if test="bean.avatar!=null">
+				 #{bean.avatar},
 			</if>
 			<if test="bean.birthday!=null">
 				 #{bean.birthday},
@@ -291,6 +305,9 @@
 			<if test="bean.sex != null">
 				 sex,
 			</if>
+			<if test="bean.avatar != null">
+				 avatar,
+			</if>
 			<if test="bean.birthday != null">
 				 birthday,
 			</if>
@@ -340,6 +357,9 @@
 			</if>
 			<if test="bean.sex!=null">
 				 #{bean.sex},
+			</if>
+			<if test="bean.avatar!=null">
+				 #{bean.avatar},
 			</if>
 			<if test="bean.birthday!=null">
 				 #{bean.birthday},
@@ -392,6 +412,9 @@
 			<if test="bean.sex!=null">
 				 sex = VALUES(sex),
 			</if>
+			<if test="bean.avatar!=null">
+				 avatar = VALUES(avatar),
+			</if>
 			<if test="bean.birthday!=null">
 				 birthday = VALUES(birthday),
 			</if>
@@ -436,6 +459,7 @@
 			 email,
 			 password,
 			 sex,
+			 avatar,
 			 birthday,
 			 school,
 			 person_introduction,
@@ -455,6 +479,7 @@
 				 #{item.email},
 				 #{item.password},
 				 #{item.sex},
+				 #{item.avatar},
 				 #{item.birthday},
 				 #{item.school},
 				 #{item.personIntroduction},
@@ -478,6 +503,7 @@
 			 email,
 			 password,
 			 sex,
+			 avatar,
 			 birthday,
 			 school,
 			 person_introduction,
@@ -497,6 +523,7 @@
 				 #{item.email},
 				 #{item.password},
 				 #{item.sex},
+				 #{item.avatar},
 				 #{item.birthday},
 				 #{item.school},
 				 #{item.personIntroduction},
@@ -516,6 +543,7 @@
 			email = VALUES(email),
 			password = VALUES(password),
 			sex = VALUES(sex),
+			avatar = VALUES(avatar),
 			birthday = VALUES(birthday),
 			school = VALUES(school),
 			person_introduction = VALUES(person_introduction),
@@ -547,6 +575,9 @@
 			</if>
 			<if test="bean.sex != null">
 				 sex = #{bean.sex},
+			</if>
+			<if test="bean.avatar != null">
+				 avatar = #{bean.avatar},
 			</if>
 			<if test="bean.birthday != null">
 				 birthday = #{bean.birthday},
@@ -606,6 +637,9 @@
 			</if>
 			<if test="bean.sex != null">
 				 sex = #{bean.sex},
+			</if>
+			<if test="bean.avatar != null">
+				 avatar = #{bean.avatar},
 			</if>
 			<if test="bean.birthday != null">
 				 birthday = #{bean.birthday},
@@ -670,6 +704,9 @@
 			<if test="bean.sex != null">
 				 sex = #{bean.sex},
 			</if>
+			<if test="bean.avatar != null">
+				 avatar = #{bean.avatar},
+			</if>
 			<if test="bean.birthday != null">
 				 birthday = #{bean.birthday},
 			</if>
@@ -732,6 +769,9 @@
 			</if>
 			<if test="bean.sex != null">
 				 sex = #{bean.sex},
+			</if>
+			<if test="bean.avatar != null">
+				 avatar = #{bean.avatar},
 			</if>
 			<if test="bean.birthday != null">
 				 birthday = #{bean.birthday},

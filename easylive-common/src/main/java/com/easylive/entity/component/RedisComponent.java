@@ -142,6 +142,10 @@ public class RedisComponent {
         redisUtils.lpushAll(Constants.REDIS_KEY_FILE_DEL + videoId, deleteFilePathList, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 7);
     }
 
+    public List<String> getDelFileList(String videoId) {
+        return redisUtils.getQueueList(Constants.REDIS_KEY_FILE_DEL + videoId);
+    }
+
     public void addFile2TransferMQ(List<VideoInfoFilePost> addFileList) {
         redisUtils.lpushAll(Constants.REDIS_KEY_FILE_ADD, addFileList, 0);
     }
@@ -156,5 +160,9 @@ public class RedisComponent {
 
     public void deleteUploadFileDto(String userId, String uploadId) {
         redisUtils.delete(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadId + ":");
+    }
+
+    public void clearDeleteFileList(String videoId) {
+        redisUtils.delete(Constants.REDIS_KEY_FILE_DEL + videoId);
     }
 }
