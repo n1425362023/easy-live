@@ -8,6 +8,7 @@ import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.po.VideoInfoFile;
 import com.easylive.entity.request.category.AdminGetSourceReqVO;
 import com.easylive.entity.request.category.AdminUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileDelUploadVideoReqVO;
@@ -16,6 +17,7 @@ import com.easylive.entity.request.file.WebFileUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileUploadVideoReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.service.VideoInfoFileService;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.FFmpegUtils;
 import com.easylive.utils.StringTools;
@@ -23,13 +25,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotBlank;
 import java.io.*;
 import java.util.Date;
 
@@ -51,6 +51,15 @@ public class FileController extends ABaseController {
     @Resource
     private RedisComponent redisComponent;
 
+    @Resource
+    private VideoInfoFileService videoInfoFileService;
+
+    /**
+     * 通过流返回，可以使用业务控制，比如：视频需要付费，直接在代码中判断有没有付费就行了，
+     * 如果是返回的资源路径，就没法控制了，因为nginx只能返回资源，没法做业务控制
+     * @param reqVO
+     * @param response
+     */
     @GetMapping("/getResource")
     public void getResource(AdminGetSourceReqVO reqVO, HttpServletResponse response) {
 
@@ -181,6 +190,32 @@ public class FileController extends ABaseController {
         }
 
         return getSuccessResponseVO(Constants.FILE_COVER + day + "/" + fileName);
+    }
+
+    /**
+     * 通过fileId，读取视频文件，返回m3u8文件
+     * @param fileId
+     */
+    @GetMapping("/videoResource/{fileId}")
+    public void videoResource(@PathVariable("fileId") @NotBlank String fileId, HttpServletResponse response) {
+        VideoInfoFile videoInfoFile = videoInfoFileService.getVideoInfoFileByFileId(fileId);
+        String filePath = videoInfoFile.getFilePath();
+        readFile(response, filePath + "/" + Constants.M3U8_NAME);
+
+        // TODO 更新文件阅读信息
+    }
+
+    /**
+     * 获取到m3u8文件，再接着获取ts文件
+     * @param fileId
+     */
+    @GetMapping("/videoResource/{fileId}/{ts}")
+    public void videoResourceTs(@PathVariable("fileId") @NotBlank String fileId,
+                                @PathVariable("ts") @NotBlank String ts,
+                                HttpServletResponse response) {
+        VideoInfoFile videoInfoFile = videoInfoFileService.getVideoInfoFileByFileId(fileId);
+        String filePath = videoInfoFile.getFilePath();
+        readFile(response, filePath + "/" + ts);
     }
 
 
