@@ -1,0 +1,71 @@
+package com.easylive.admin.controller;
+
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.po.VideoInfoPost;
+import com.easylive.entity.query.VideoInfoPostQuery;
+import com.easylive.entity.request.videoinfo.AdminVideoInfoAuditVideoReqVO;
+import com.easylive.entity.request.videoinfo.AdminVideoInfoLoadVideoListReqVO;
+import com.easylive.entity.vo.PaginationResultVO;
+import com.easylive.entity.vo.ResponseVO;
+import com.easylive.service.VideoInfoFilePostService;
+import com.easylive.service.VideoInfoFileService;
+import com.easylive.service.VideoInfoPostService;
+import com.easylive.service.VideoInfoService;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import javax.annotation.Resource;
+
+/**
+ * @Author: yudaxian
+ * @DateTime: 2024/11/14 14:39
+ **/
+@RestController
+@RequestMapping("/videoInfo")
+public class VideoInfoController extends ABaseController {
+
+    /**
+     * 发布用的
+     */
+    @Resource
+    private VideoInfoPostService videoInfoPostService;
+
+    @Resource
+    private VideoInfoFilePostService videoInfoFilePostService;
+
+    /**
+     * 查看用的
+     */
+    @Resource
+    private VideoInfoService videoInfoService;
+
+    @Resource
+    private VideoInfoFileService videoInfoFileService;
+
+    @PostMapping("/loadVideoList")
+    public ResponseVO loadVideoList(AdminVideoInfoLoadVideoListReqVO reqVO) {
+
+        VideoInfoPostQuery query = new VideoInfoPostQuery();
+        query.setOrderBy("v.last_update_time desc");
+        query.setQueryCountInfo(true);
+        query.setQueryUserInfo(true);
+        query.setPageNo(reqVO.getPageNo());
+        query.setPageSize(reqVO.getPageSize());
+        query.setVideoNameFuzzy(reqVO.getVideoNameFuzzy());
+        query.setpCategoryId(reqVO.getPCategoryId());
+        query.setCategoryId(reqVO.getCategoryId());
+
+        PaginationResultVO<VideoInfoPost> listByPage = videoInfoPostService.findListByPage(query);
+        return getSuccessResponseVO(listByPage);
+    }
+
+    @PostMapping("/auditVideo")
+    public ResponseVO auditVideo(@Validated AdminVideoInfoAuditVideoReqVO reqVO) {
+        videoInfoPostService.auditVideo(reqVO.getVideoId(), reqVO.getStatus(), reqVO.getReason());
+        return getSuccessResponseVO(null);
+    }
+
+
+}
