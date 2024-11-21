@@ -85,7 +85,7 @@ public class VideoInfo implements Serializable {
 	private String introduction;
 
 	/**
-	 * 互动设置
+	 * 互动设置  0,1 : 0：关闭弹幕，1：关闭评论
 	 */
 	private String interaction;
 

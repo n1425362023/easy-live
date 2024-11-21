@@ -4,6 +4,13 @@ import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.constants.Constants;
+import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.VideoInfoQuery;
+import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoMapper;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
@@ -14,6 +21,8 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.VideoDanmuMapper;
 import com.easylive.service.VideoDanmuService;
 import com.easylive.utils.StringTools;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 
 
 /**
@@ -24,6 +33,9 @@ public class VideoDanmuServiceImpl implements VideoDanmuService {
 
 	@Resource
 	private VideoDanmuMapper<VideoDanmu, VideoDanmuQuery> videoDanmuMapper;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -126,5 +138,28 @@ public class VideoDanmuServiceImpl implements VideoDanmuService {
 	@Override
 	public Integer deleteVideoDanmuByDanmuId(Integer danmuId) {
 		return this.videoDanmuMapper.deleteByDanmuId(danmuId);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void saveVideoDanmu(VideoDanmu videoDanmu) {
+		/**
+		 * 需要读取视频配置：视频配置中配置了是否开启弹幕，开启评论
+		 */
+		VideoInfo videoInfo = videoInfoMapper.selectByVideoId(videoDanmu.getVideoId());
+		if (ObjectUtils.isEmpty(videoInfo)) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		if (!StringTools.isEmpty(videoInfo.getInteraction()) && videoInfo.getInteraction().contains(Constants.ZERO.toString())) {
+			throw new BusinessException("UP主已关闭弹幕功能");
+		}
+		videoDanmuMapper.insert(videoDanmu);
+		// 视频的弹幕数量+1
+		/**
+		 * 不能直接通过 videoInfo获取弹幕数量直接+1，因为存在并发问题，假如两个人同时发弹幕，可能会导致弹幕数量为一次，实际上应该为两次
+		 * 用数据库的乐观锁做，就不会出现这个问题
+		 */
+		videoInfoMapper.updateCountInfo(videoDanmu.getVideoId(), UserActionTypeEnum.VIDEO_DANMU.getField(), Constants.ONE);
+		// TODO 更新ES，弹幕数量
 	}
 }

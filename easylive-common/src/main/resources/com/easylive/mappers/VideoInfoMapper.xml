@@ -904,4 +904,13 @@
 		select <include refid="base_column_list" /> from video_info v where video_id=#{videoId}
 	</select>
 
+	<update id="updateCountInfo">
+		-- 直接在SQL层面+1，实际上就是乐观锁的实现
+		update video_info set ${field} = ${field} + #{changeCount}
+		<if test="field == 'play_count'">
+			,last_play_time = NOW()
+		</if>
+		where video_id = #{videoId}
+	</update>
+
 </mapper>
