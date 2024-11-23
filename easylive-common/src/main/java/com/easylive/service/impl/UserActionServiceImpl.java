@@ -1,9 +1,17 @@
 package com.easylive.service.impl;
 
+import java.util.Date;
 import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.constants.Constants;
+import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.VideoInfoQuery;
+import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoMapper;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
@@ -14,6 +22,7 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserActionMapper;
 import com.easylive.service.UserActionService;
 import com.easylive.utils.StringTools;
+import org.springframework.util.ObjectUtils;
 
 
 /**
@@ -24,6 +33,9 @@ public class UserActionServiceImpl implements UserActionService {
 
 	@Resource
 	private UserActionMapper<UserAction, UserActionQuery> userActionMapper;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -150,5 +162,41 @@ public class UserActionServiceImpl implements UserActionService {
 	@Override
 	public Integer deleteUserActionByVideoIdAndCommentIdAndActionTypeAndUserId(String videoId, Integer commentId, Integer actionType, String userId) {
 		return this.userActionMapper.deleteByVideoIdAndCommentIdAndActionTypeAndUserId(videoId, commentId, actionType, userId);
+	}
+
+	@Override
+	public void saveAction(UserAction bean) {
+		UserActionTypeEnum userActionType = UserActionTypeEnum.getByType(bean.getActionType());
+		VideoInfo videoInfo = videoInfoMapper.selectByVideoId(bean.getVideoId());
+		if (ObjectUtils.isEmpty(videoInfo) || ObjectUtils.isEmpty(userActionType)) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		bean.setVideoUserId(videoInfo.getUserId());
+		// 判断数据库中有没有这个类型的记录，如果有就是点赞，否则就是取消点赞（收藏同）
+
+		UserAction dbAction = userActionMapper.selectByVideoIdAndCommentIdAndActionTypeAndUserId(bean.getVideoId(), bean.getCommentId(), bean.getActionType(), bean.getUserId());
+		bean.setActionTime(new Date());
+
+		switch (userActionType) {
+			case VIDEO_LIKE:
+			case VIDEO_COLLECT:
+				// 点赞和收藏的逻辑基本上一样
+				if (ObjectUtils.isEmpty(dbAction)) {
+					// 新增
+					userActionMapper.insert(bean);
+				} else {
+					// 删除
+					userActionMapper.deleteByActionId(dbAction.getActionId());
+				}
+				// 更新视频信息表中的点赞或收藏数量
+				Integer changeCount = ObjectUtils.isEmpty(dbAction) ? Constants.ONE : -Constants.ONE;
+				videoInfoMapper.updateCountInfo(videoInfo.getVideoId(), userActionType.getField(), changeCount);
+				if (userActionType.equals(UserActionTypeEnum.VIDEO_COLLECT)) {
+					// TODO 如果是收藏，需要更新ES中的收藏数量
+				}
+
+				break;
+		}
+
 	}
 }

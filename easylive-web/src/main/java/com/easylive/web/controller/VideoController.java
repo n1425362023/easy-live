@@ -1,9 +1,13 @@
 package com.easylive.web.controller;
 
+import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserActionTypeEnum;
 import com.easylive.entity.enums.VideoRecommendTypeEnum;
+import com.easylive.entity.po.UserAction;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoFile;
+import com.easylive.entity.query.UserActionQuery;
 import com.easylive.entity.query.VideoInfoFileQuery;
 import com.easylive.entity.query.VideoInfoQuery;
 import com.easylive.entity.request.video.WebVideoGetVideoInfoReqVO;
@@ -13,6 +17,7 @@ import com.easylive.entity.response.video.VideoInfoResultVO;
 import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.service.UserActionService;
 import com.easylive.service.VideoInfoFileService;
 import com.easylive.service.VideoInfoService;
 import org.springframework.util.ObjectUtils;
@@ -38,6 +43,9 @@ public class VideoController extends ABaseController {
 
     @Resource
     private VideoInfoFileService videoInfoFileService;
+
+    @Resource
+    private UserActionService userActionService;
 
 
     /**
@@ -88,11 +96,19 @@ public class VideoController extends ABaseController {
         // 首先是播放量增加一次，然后需要获取这个用户有没有点赞，收藏，投币，播放量增加是返回文件流的时候增加的
         // 如果用户没登录，默认就是没点赞状态，登录了再判断有没有这个记录，这里返回一个封装的VO对象
         resultVO.setVideoInfo(dbVideoInfo);
-        resultVO.setUserActionList(new ArrayList<>());
 
+        List<UserAction> userActionList = new ArrayList<>();
         // TODO 获取用户行为（点赞，投币，收藏）
-
-
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        if (!ObjectUtils.isEmpty(tokenUserInfoDto)) {
+            UserActionQuery actionQuery = new UserActionQuery();
+            actionQuery.setUserId(tokenUserInfoDto.getUserId());
+            actionQuery.setVideoId(reqVO.getVideoId());
+            actionQuery.setActionTypeArray(new Integer[]{UserActionTypeEnum.VIDEO_LIKE.getType(),
+                    UserActionTypeEnum.VIDEO_COLLECT.getType(), UserActionTypeEnum.VIDEO_COIN.getType()});
+            userActionList = userActionService.findListByParam(actionQuery);
+        }
+        resultVO.setUserActionList(userActionList);
         return getSuccessResponseVO(resultVO);
     }
 
