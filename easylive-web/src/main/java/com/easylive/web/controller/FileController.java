@@ -8,7 +8,10 @@ import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoFile;
+import com.easylive.entity.query.VideoInfoQuery;
 import com.easylive.entity.request.category.AdminGetSourceReqVO;
 import com.easylive.entity.request.category.AdminUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileDelUploadVideoReqVO;
@@ -17,12 +20,15 @@ import com.easylive.entity.request.file.WebFileUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileUploadVideoReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoMapper;
 import com.easylive.service.VideoInfoFileService;
+import com.easylive.service.VideoInfoService;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.FFmpegUtils;
 import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -53,6 +59,9 @@ public class FileController extends ABaseController {
 
     @Resource
     private VideoInfoFileService videoInfoFileService;
+
+    @Resource
+    private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
 
     /**
      * 通过流返回，可以使用业务控制，比如：视频需要付费，直接在代码中判断有没有付费就行了，
@@ -196,13 +205,18 @@ public class FileController extends ABaseController {
      * 通过fileId，读取视频文件，返回m3u8文件
      * @param fileId
      */
+    @Transactional(rollbackFor = Exception.class)
     @GetMapping("/videoResource/{fileId}")
     public void videoResource(@PathVariable("fileId") @NotBlank String fileId, HttpServletResponse response) {
         VideoInfoFile videoInfoFile = videoInfoFileService.getVideoInfoFileByFileId(fileId);
         String filePath = videoInfoFile.getFilePath();
         readFile(response, filePath + "/" + Constants.M3U8_NAME);
 
-        // TODO 更新文件阅读信息
+        String videoId = videoInfoFile.getVideoId();
+        VideoInfo videoInfo = new VideoInfo();
+        videoInfo.setLastPlayTime(new Date());
+        videoInfoMapper.updateByVideoId(videoInfo, videoId);
+        videoInfoMapper.updateCountInfo(videoId, UserActionTypeEnum.VIDEO_PLAY.getField(), Constants.ONE);
     }
 
     /**

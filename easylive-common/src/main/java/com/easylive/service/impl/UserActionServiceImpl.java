@@ -8,9 +8,12 @@ import javax.annotation.Resource;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.UserInfoQuery;
 import com.easylive.entity.query.VideoInfoQuery;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.UserInfoMapper;
 import com.easylive.mappers.VideoInfoMapper;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +25,7 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserActionMapper;
 import com.easylive.service.UserActionService;
 import com.easylive.utils.StringTools;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 
@@ -36,6 +40,9 @@ public class UserActionServiceImpl implements UserActionService {
 
 	@Resource
 	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
+
+	@Resource
+	private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -165,6 +172,7 @@ public class UserActionServiceImpl implements UserActionService {
 	}
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public void saveAction(UserAction bean) {
 		UserActionTypeEnum userActionType = UserActionTypeEnum.getByType(bean.getActionType());
 		VideoInfo videoInfo = videoInfoMapper.selectByVideoId(bean.getVideoId());
@@ -195,6 +203,32 @@ public class UserActionServiceImpl implements UserActionService {
 					// TODO 如果是收藏，需要更新ES中的收藏数量
 				}
 
+				break;
+			case VIDEO_COIN:
+				/**
+				 * 自己不能给自己投币，并且只能投一次，无法取消
+				 */
+				if (bean.getUserId().equals(videoInfo.getUserId())) {
+					throw new BusinessException("不能给自己投币");
+				}
+				if (!ObjectUtils.isEmpty(dbAction)) {
+					throw new BusinessException("只能投一次币");
+				}
+				// 把自己的币减少，给别人增加币，数量操作需要加锁，先查再更新就会有问题，
+				// 减少自己的币
+				Integer updateUserCount = userInfoMapper.updateCoinCountInfo(bean.getUserId(), -bean.getActionCount());
+				if (updateUserCount == 0) {
+					throw new BusinessException("币不足");
+				}
+				// 增加up主的币
+				Integer updateVideoUserCount = userInfoMapper.updateCoinCountInfo(videoInfo.getUserId(), bean.getActionCount());
+				if (updateVideoUserCount == 0) {
+					throw new BusinessException("投币失败");
+				}
+				// 新增投币记录
+				userActionMapper.insert(bean);
+				// 更新视频信息中的投币数量
+				videoInfoMapper.updateCountInfo(videoInfo.getVideoId(), userActionType.getField(), bean.getActionCount());
 				break;
 		}
 

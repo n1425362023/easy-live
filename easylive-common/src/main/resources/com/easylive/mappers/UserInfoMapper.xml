@@ -810,7 +810,19 @@
  		 where nick_name=#{nickName}
 	</update>
 
-	<!-- 根据NickName删除-->
+	<!--加锁-->
+    <update id="updateCoinCountInfo">
+       update user_info
+       <set>
+		   current_icon_count = current_icon_count + #{changeCount}
+          <if test="changeCount > 0">
+			  ,total_icon_count = total_icon_count + #{changeCount}
+		  </if>
+	   </set>
+       where user_id = #{userId} and current_icon_count + #{changeCount} >= 0
+	</update>
+
+    <!-- 根据NickName删除-->
 	<delete id="deleteByNickName">
 		delete from user_info where nick_name=#{nickName}
 	</delete>

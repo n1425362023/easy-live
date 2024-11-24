@@ -60,5 +60,5 @@ public interface UserInfoMapper<T,P> extends BaseMapper<T,P> {
 	 */
 	 T selectByNickName(@Param("nickName") String nickName);
 
-
+	 Integer updateCoinCountInfo(@Param("userId") String userId, @Param("changeCount") Integer changeCount);
 }
