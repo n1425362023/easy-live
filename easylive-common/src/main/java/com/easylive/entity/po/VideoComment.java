@@ -77,6 +77,45 @@ public class VideoComment implements Serializable {
 	 */
 	private Integer hateCount;
 
+	private String avatar;
+
+	private String nickName;
+
+	private String replyAvatar;
+
+	private String replyNickName;
+
+	public String getReplyNickName() {
+		return replyNickName;
+	}
+
+	public void setReplyNickName(String replyNickName) {
+		this.replyNickName = replyNickName;
+	}
+
+	public String getReplyAvatar() {
+		return replyAvatar;
+	}
+
+	public void setReplyAvatar(String replyAvatar) {
+		this.replyAvatar = replyAvatar;
+	}
+
+	public String getAvatar() {
+		return avatar;
+	}
+
+	public void setAvatar(String avatar) {
+		this.avatar = avatar;
+	}
+
+	public String getNickName() {
+		return nickName;
+	}
+
+	public void setNickName(String nickName) {
+		this.nickName = nickName;
+	}
 
 	public void setCommentId(Integer commentId){
 		this.commentId = commentId;

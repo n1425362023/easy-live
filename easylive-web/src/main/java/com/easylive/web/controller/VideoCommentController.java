@@ -1,0 +1,106 @@
+package com.easylive.web.controller;
+
+import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.po.UserAction;
+import com.easylive.entity.po.VideoComment;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.UserActionQuery;
+import com.easylive.entity.query.VideoCommentQuery;
+import com.easylive.entity.request.videocomment.WebVideoCommentLoadCommentReqVO;
+import com.easylive.entity.request.videocomment.WebVideoCommentPostCommentReqVO;
+import com.easylive.entity.vo.PaginationResultVO;
+import com.easylive.entity.vo.ResponseVO;
+import com.easylive.entity.vo.VideoCommentResultVO;
+import com.easylive.exception.BusinessException;
+import com.easylive.service.UserActionService;
+import com.easylive.service.VideoCommentService;
+import com.easylive.service.VideoInfoService;
+import com.easylive.utils.StringTools;
+import org.springframework.util.ObjectUtils;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * @Author: yudaxian
+ * @DateTime: 2024/11/25 21:14
+ **/
+@RestController
+@RequestMapping("/comment")
+public class VideoCommentController extends ABaseController {
+
+    @Resource
+    private VideoCommentService videoCommentService;
+
+    @Resource
+    private VideoInfoService videoInfoService;
+
+    @Resource
+    private UserActionService userActionService;
+
+    @PostMapping("/postComment")
+    public ResponseVO postComment(@Validated WebVideoCommentPostCommentReqVO reqVO) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        VideoComment videoComment = new VideoComment();
+        videoComment.setVideoId(reqVO.getVideoId());
+        videoComment.setContent(reqVO.getContent());
+        videoComment.setImgPath(reqVO.getImgPath());
+
+        videoComment.setUserId(tokenUserInfoDto.getUserId());
+        // 需要将这两个返回给前端展示
+        videoComment.setAvatar(tokenUserInfoDto.getAvatar());
+        videoComment.setNickName(tokenUserInfoDto.getNickName());
+
+        videoCommentService.postComment(videoComment, reqVO.getReplyCommentId());
+
+        return getSuccessResponseVO(videoComment);
+    }
+
+    @PostMapping("/loadComment")
+    public ResponseVO loadComment(@Validated WebVideoCommentLoadCommentReqVO reqVO) {
+
+        VideoInfo videoInfo = videoInfoService.getVideoInfoByVideoId(reqVO.getVideoId());
+        // 先判断这个视频是否关闭评论
+        if (ObjectUtils.isEmpty(videoInfo)) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        if (!StringTools.isEmpty(videoInfo.getInteraction()) && videoInfo.getInteraction().contains("1")) {
+            return getSuccessResponseVO(new ArrayList<>());
+        }
+
+        VideoCommentQuery videoCommentQuery = new VideoCommentQuery();
+        videoCommentQuery.setPageNo(reqVO.getPageNo());
+        videoCommentQuery.setVideoId(reqVO.getVideoId());
+        videoCommentQuery.setPageSize(Constants.LENGTH_15);
+        videoCommentQuery.setOrderBy(reqVO.getOrderType() == 0 ? "like_count desc" : "comment_id desc");
+
+        PaginationResultVO<VideoComment> commentData = videoCommentService.findListByPage(videoCommentQuery);
+        List<UserAction> userActionList = new ArrayList<>();
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        if (!ObjectUtils.isEmpty(tokenUserInfoDto)) {
+
+            UserActionQuery userActionQuery = new UserActionQuery();
+            userActionQuery.setVideoId(reqVO.getVideoId());
+            userActionQuery.setUserId(tokenUserInfoDto.getUserId());
+            userActionQuery.setActionTypeArray(new Integer[]{UserActionTypeEnum.COMMENT_HATE.getType(),
+            UserActionTypeEnum.COMMENT_LIKE.getType()});
+            userActionList = userActionService.findListByParam(userActionQuery);
+        }
+
+        VideoCommentResultVO vo = new VideoCommentResultVO();
+        vo.setCommentData(commentData);
+        vo.setUserActionList(userActionList);
+
+        return getSuccessResponseVO(vo);
+    }
+
+}

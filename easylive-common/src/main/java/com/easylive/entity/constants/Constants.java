@@ -89,6 +89,8 @@ public class Constants {
 
     public static final Integer LENGTH_10 = 10;
 
+    public static final Integer LENGTH_15 = 15;
+
     public static final Integer LENGTH_20 = 20;
 
     public static final Integer LENGTH_30 = 30;
