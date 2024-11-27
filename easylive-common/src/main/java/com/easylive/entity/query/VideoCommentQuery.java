@@ -83,6 +83,18 @@ public class VideoCommentQuery extends BaseParam {
 	 */
 	private Integer hateCount;
 
+	/**
+	 * 是否加载子评论
+	 */
+	private Boolean loadChildren;
+
+	public Boolean getLoadChildren() {
+		return loadChildren;
+	}
+
+	public void setLoadChildren(Boolean loadChildren) {
+		this.loadChildren = loadChildren;
+	}
 
 	public void setCommentId(Integer commentId){
 		this.commentId = commentId;

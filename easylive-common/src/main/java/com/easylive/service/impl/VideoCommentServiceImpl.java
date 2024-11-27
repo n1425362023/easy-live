@@ -50,6 +50,10 @@ public class VideoCommentServiceImpl implements VideoCommentService {
 	 */
 	@Override
 	public List<VideoComment> findListByParam(VideoCommentQuery param) {
+		if (param.getLoadChildren() != null && param.getLoadChildren()) {
+			// 加载子评论
+			return this.videoCommentMapper.selectListWithChildren(param);
+		}
 		return this.videoCommentMapper.selectList(param);
 	}
 
@@ -163,7 +167,7 @@ public class VideoCommentServiceImpl implements VideoCommentService {
 			throw new BusinessException("该视频已关闭评论");
 		}
 		// 如果是回复的评论
-		if (!StringTools.isEmpty(videoComment.getReplyUserId())) {
+		if (replyCommentId != null) {
 			// 先判断回复的评论是否存在
 			VideoComment replyComment = videoCommentMapper.selectByCommentId(replyCommentId);
 			if (ObjectUtils.isEmpty(replyComment) || !replyComment.getVideoId().equals(videoComment.getVideoId())) {
@@ -177,8 +181,8 @@ public class VideoCommentServiceImpl implements VideoCommentService {
 				videoComment.setReplyUserId(replyComment.getUserId());
 			}
 			UserInfo replyUserInfo = userInfoMapper.selectByUserId(replyComment.getUserId());
-			videoComment.setReplyNickName(replyComment.getReplyNickName());
-			videoComment.setReplyAvatar(replyComment.getReplyAvatar());
+			videoComment.setReplyNickName(replyUserInfo.getNickName());
+			videoComment.setReplyAvatar(replyUserInfo.getAvatar());
 		} else {
 			videoComment.setpCommentId(Constants.ZERO);
 		}

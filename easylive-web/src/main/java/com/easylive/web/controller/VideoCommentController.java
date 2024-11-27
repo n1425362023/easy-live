@@ -65,7 +65,7 @@ public class VideoCommentController extends ABaseController {
         return getSuccessResponseVO(videoComment);
     }
 
-    @PostMapping("/loadComment")
+    @RequestMapping("/loadComment")
     public ResponseVO loadComment(@Validated WebVideoCommentLoadCommentReqVO reqVO) {
 
         VideoInfo videoInfo = videoInfoService.getVideoInfoByVideoId(reqVO.getVideoId());
@@ -78,10 +78,13 @@ public class VideoCommentController extends ABaseController {
         }
 
         VideoCommentQuery videoCommentQuery = new VideoCommentQuery();
-        videoCommentQuery.setPageNo(reqVO.getPageNo());
+        videoCommentQuery.setPageNo(reqVO.getPageNo() == null ? 1 : reqVO.getPageNo());
         videoCommentQuery.setVideoId(reqVO.getVideoId());
+        videoCommentQuery.setLoadChildren(true);
+        videoCommentQuery.setpCommentId(Constants.ZERO);
         videoCommentQuery.setPageSize(Constants.LENGTH_15);
-        videoCommentQuery.setOrderBy(reqVO.getOrderType() == 0 ? "like_count desc" : "comment_id desc");
+        // TODO 置顶可优化
+        videoCommentQuery.setOrderBy(reqVO.getOrderType() == 0 ? "top_type desc,like_count desc, comment_id desc" : "top_type desc,comment_id desc");
 
         PaginationResultVO<VideoComment> commentData = videoCommentService.findListByPage(videoCommentQuery);
         List<UserAction> userActionList = new ArrayList<>();

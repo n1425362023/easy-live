@@ -45,7 +45,7 @@ public class ExecuteQueueTask {
                 try {
                     VideoInfoFilePost videoInfoFilePost = redisComponent.getFileTransferQueue();
                     if (ObjectUtils.isEmpty(videoInfoFilePost)) {
-                        log.info("{} ---- 没有消息需要处理，sleep 5秒", DateUtil.format(new Date(), DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
+//                        log.info("{} ---- 没有消息需要处理，sleep 5秒", DateUtil.format(new Date(), DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()));
                         /**
                          * 线程休眠5秒，防止无限循环
                          */

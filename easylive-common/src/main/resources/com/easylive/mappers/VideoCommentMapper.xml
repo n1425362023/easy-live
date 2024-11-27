@@ -115,6 +115,36 @@
 	 </where>
 	</sql>
 
+	<!--MyBatis 一对多-->
+	<resultMap id="base_result_map_children" type="com.easylive.entity.po.VideoComment" extends="base_result_map">
+		<!--在上面的基础上，加一个children-->
+		<!--不能在Java循环中查询，大忌-->
+		<collection property="children" column="comment_id" select="com.easylive.mappers.VideoCommentMapper.selectChildComment"/>
+	</resultMap>
+
+	<select id="selectChildComment" resultMap="base_result_map" >
+		select v.*, u.nick_name nickName, u.avatar avatar, u2.nick_name replyNickName, u2.avatar replyAvatar from video_comment v
+		    inner join user_info u
+		on v.user_id = u.user_id
+		    left join user_info u2
+		on u2.user_id = v.reply_user_id
+		where p_comment_id = #{commentId} order by v.comment_id asc
+	</select>
+
+	<select id="selectListWithChildren" resultMap="base_result_map_children">
+		-- 1对多的查询
+		SELECT <include refid="base_column_list" />,u.nick_name nickName,u.avatar avatar FROM video_comment v
+		 left join user_info u on v.user_id = u.user_id
+		<include refid="query_condition" />
+		<if test="query.orderBy!=null">
+			order by ${query.orderBy}
+		</if>
+		<if test="query.simplePage!=null">
+			limit #{query.simplePage.start},#{query.simplePage.end}
+		</if>
+	</select>
+
+
 	<!-- 查询集合-->
 	<select id="selectList" resultMap="base_result_map" >
 		 SELECT <include refid="base_column_list" /> FROM video_comment v <include refid="query_condition" />
