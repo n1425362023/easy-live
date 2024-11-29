@@ -9,6 +9,7 @@ import javax.annotation.Resource;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
+import com.easylive.entity.enums.VideoTopTypeEnum;
 import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.query.UserInfoQuery;
@@ -194,5 +195,25 @@ public class VideoCommentServiceImpl implements VideoCommentService {
 		if (videoComment.getpCommentId() == 0) {
 			videoInfoMapper.updateCountInfo(videoInfo.getVideoId(), UserActionTypeEnum.VIDEO_COMMENT.getField(), Constants.ONE);
 		}
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void updateTopComment(VideoComment videoComment) {
+		VideoCommentQuery query = new VideoCommentQuery();
+		query.setTopType(VideoTopTypeEnum.TOP.getCode());
+		query.setVideoId(videoComment.getVideoId());
+		VideoComment updateComment = new VideoComment();
+		updateComment.setTopType(VideoTopTypeEnum.NO_TOP.getCode());
+		videoCommentMapper.updateByParam(updateComment, query);
+
+		// 再更新本评论的状态
+		updateComment.setTopType(VideoTopTypeEnum.TOP.getCode());
+		videoCommentMapper.updateByCommentId(updateComment, videoComment.getCommentId());
+	}
+
+	@Override
+	public void deleteVideoCommentByCommentIdOrPcommentId(Integer commentId) {
+		videoCommentMapper.deleteByCommentIdOrPcommentId(commentId);
 	}
 }

@@ -9,19 +9,18 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
 import com.easylive.entity.po.UserInfo;
+import com.easylive.entity.po.VideoComment;
 import com.easylive.entity.po.VideoInfo;
-import com.easylive.entity.query.UserInfoQuery;
-import com.easylive.entity.query.VideoInfoQuery;
+import com.easylive.entity.query.*;
 import com.easylive.exception.BusinessException;
 import com.easylive.mappers.UserInfoMapper;
+import com.easylive.mappers.VideoCommentMapper;
 import com.easylive.mappers.VideoInfoMapper;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
-import com.easylive.entity.query.UserActionQuery;
 import com.easylive.entity.po.UserAction;
 import com.easylive.entity.vo.PaginationResultVO;
-import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserActionMapper;
 import com.easylive.service.UserActionService;
 import com.easylive.utils.StringTools;
@@ -43,6 +42,9 @@ public class UserActionServiceImpl implements UserActionService {
 
 	@Resource
 	private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
+
+	@Resource
+	private VideoCommentMapper<VideoComment, VideoCommentQuery> videoCommentMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -229,6 +231,34 @@ public class UserActionServiceImpl implements UserActionService {
 				userActionMapper.insert(bean);
 				// 更新视频信息中的投币数量
 				videoInfoMapper.updateCountInfo(videoInfo.getVideoId(), userActionType.getField(), bean.getActionCount());
+				break;
+			case COMMENT_LIKE:
+			case COMMENT_HATE:
+				/**
+				 * 点赞和踩赞是互斥的
+				 * 有好几种方式，比如：点击了点赞，然后又点击了点赞，这时需要取消点赞
+				 * 点击了点赞，然后点踩赞
+				 * 点击了踩赞，然后点踩赞
+				 * 点击踩赞，又点击了点赞
+				 */
+				// 先获取对立面，如果有则删除，比如：点了点赞，那么要查找踩赞的，如果有，就删除
+				UserActionTypeEnum oppositeActionType = userActionType == UserActionTypeEnum.COMMENT_LIKE ? UserActionTypeEnum.COMMENT_HATE : userActionType;
+				UserAction oppositeAction = userActionMapper.selectByVideoIdAndCommentIdAndActionTypeAndUserId(bean.getVideoId(), bean.getCommentId(), oppositeActionType.getType(), bean.getUserId());
+				if (!ObjectUtils.isEmpty(oppositeAction)) {
+					userActionMapper.deleteByActionId(oppositeAction.getActionId());
+				}
+				if (!ObjectUtils.isEmpty(dbAction)) {
+					// 如果刚好有这个点赞或者踩赞记录，则删除，否则插入
+					userActionMapper.deleteByActionId(dbAction.getActionId());
+				} else {
+					userActionMapper.insert(bean);
+				}
+
+				// 更新videoComment数量
+				changeCount = ObjectUtils.isEmpty(dbAction) ? Constants.ONE : -Constants.ONE;
+				Integer oppositeCount = -changeCount;
+				videoCommentMapper.updateCountInfo(bean.getCommentId(), userActionType.getField(), changeCount,
+						oppositeAction == null ? null : oppositeActionType.getField(), oppositeCount);
 				break;
 		}
 

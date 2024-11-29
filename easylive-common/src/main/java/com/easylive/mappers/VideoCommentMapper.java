@@ -28,4 +28,9 @@ public interface VideoCommentMapper<T,P> extends BaseMapper<T,P> {
 
 
     List<T> selectListWithChildren(@Param("query") P param);
+
+    void updateCountInfo(@Param("commentId") Integer commentId, @Param("field") String field, @Param("changeCount") Integer changeCount,
+						 @Param("oppositeField") String oppositeField, @Param("oppositeChangeCount") Integer oppositeChangeCount);
+
+	void deleteByCommentIdOrPcommentId(@Param("commentId") Integer commentId);
 }

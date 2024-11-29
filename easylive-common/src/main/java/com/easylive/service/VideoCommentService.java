@@ -6,6 +6,8 @@ import com.easylive.entity.query.VideoCommentQuery;
 import com.easylive.entity.po.VideoComment;
 import com.easylive.entity.vo.PaginationResultVO;
 
+import javax.validation.constraints.NotNull;
+
 
 /**
  * 评论 业务接口
@@ -70,4 +72,8 @@ public interface VideoCommentService {
 	Integer deleteVideoCommentByCommentId(Integer commentId);
 
     void postComment(VideoComment videoComment, Integer replyCommentId);
+
+    void updateTopComment(VideoComment videoComment);
+
+	void deleteVideoCommentByCommentIdOrPcommentId(Integer commentId);
 }

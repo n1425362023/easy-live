@@ -520,9 +520,24 @@
  		 where comment_id=#{commentId}
 	</update>
 
-	<!-- 根据CommentId删除-->
+    <update id="updateCountInfo">
+-- # 和 $ 的区别
+-- # 可以防止SQL注入，$ 则不可以
+-- # 拼接上去会自动添加引号，$ 拼接上去不会自动添加引号
+		update video_comment set
+			${field} = ${field} + #{changeCount}
+		<if test="oppositeField != null">
+			, ${oppositeField} = ${oppositeField} + #{oppositeChangeCount}
+		</if>
+		where comment_id = #{commentId}
+	</update>
+
+    <!-- 根据CommentId删除-->
 	<delete id="deleteByCommentId">
 		delete from video_comment where comment_id=#{commentId}
+	</delete>
+	<delete id="deleteByCommentIdOrPcommentId">
+		delete from video_comment where comment_id=#{commentId} or p_comment_id=#{commentId}
 	</delete>
 
 	<!-- 根据PrimaryKey获取对象-->
