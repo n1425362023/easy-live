@@ -165,4 +165,41 @@ public class RedisComponent {
     public void clearDeleteFileList(String videoId) {
         redisUtils.delete(Constants.REDIS_KEY_FILE_DEL + videoId);
     }
+
+    /**
+     * 监听视频播放人数
+     * @return
+     * @param fileId
+     * @param deviceId 浏览器唯一标识，前端生成的
+     */
+    public Integer reportVideoPlayOnline(String fileId, String deviceId) {
+        String userPlayOnlineKey = String.format(Constants.REDIS_KEY_VIDEO_PLAY_COUNT_USER, fileId, deviceId);
+
+        // 当前播放视频的总数量
+        String playOnlineCountKey = String.format(Constants.REDIS_KEY_VIDEO_PLAY_COUNT_ONLINE, fileId);
+
+        /**
+         * 如果第一次进入，看视频，不存在就设置8秒，前端是轮询，5秒一次
+         */
+        if (!redisUtils.keyExists(userPlayOnlineKey)) {
+            redisUtils.setex(userPlayOnlineKey, fileId, Constants.REDIS_KEY_EXPIRES_ONE_SECOND * 8);
+            // 对总人数的值进行自增操作，并返回数量
+            return redisUtils.incrementex(playOnlineCountKey, Constants.REDIS_KEY_EXPIRES_ONE_SECOND * 10).intValue();
+        }
+
+        // 有人在看就续期
+        redisUtils.expire(playOnlineCountKey, Constants.REDIS_KEY_EXPIRES_ONE_SECOND * 10);
+        redisUtils.expire(userPlayOnlineKey, Constants.REDIS_KEY_EXPIRES_ONE_SECOND * 8);
+
+        Integer count = (Integer) redisUtils.get(playOnlineCountKey);
+        // 这还不够，需要监听user的失效时间，如果失效了， 人数需要-1
+        return count == null ? 1 : count;
+    }
+
+    /**
+     * 减少播放数量
+     */
+    public void decreaseVideoPlayOnlineCount(String key) {
+        redisUtils.decrement(key);
+    }
 }

@@ -67,6 +67,8 @@ public class Constants {
     public static final String COOKIE_TOKEN_ADMIN = "adminToken";
 
     // ----------------------------时间（毫秒）
+    public static final Integer REDIS_KEY_EXPIRES_ONE_SECOND = 1000;
+
     /**
      * 时间单位：60秒 （毫秒）
      */
@@ -100,4 +102,12 @@ public class Constants {
     // ----------------------------密码
     public static final String REGEX_PASSWORD = "^(?=.*\\d)(?=.*[a-zA-Z])[\\da-zA-Z~!@#$%^&*_]{8,}$";
 
+    // ----------------------------视频在线
+    public static final String REDIS_KEY_VIDEO_PLAY_COUNT_ONLINE_PREFIX = REDIS_KEY_PREFIX + "video:play:online:";
+
+    public static final String REDIS_KEY_VIDEO_PLAY_COUNT_ONLINE = REDIS_KEY_VIDEO_PLAY_COUNT_ONLINE_PREFIX + "count:%s";
+
+    public static final String REDIS_KEY_VIDEO_PLAY_COUNT_USER_PREFIX = "user:";
+
+    public static final String REDIS_KEY_VIDEO_PLAY_COUNT_USER = REDIS_KEY_VIDEO_PLAY_COUNT_ONLINE_PREFIX + REDIS_KEY_VIDEO_PLAY_COUNT_USER_PREFIX + "%s:%s";
 }

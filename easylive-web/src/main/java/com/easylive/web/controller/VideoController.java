@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
@@ -47,6 +48,8 @@ public class VideoController extends ABaseController {
     @Resource
     private UserActionService userActionService;
 
+    @Resource
+    private RedisComponent redisComponent;
 
     /**
      * 加载推荐视频
@@ -133,12 +136,16 @@ public class VideoController extends ABaseController {
 
     /**
      * 播放视频，获取在线播放人数
-     * 两部：第一个接口获取 m3u8 索引文件，第二个接口去请求具体的ts文件
+     * 两步：第一个接口获取 m3u8 索引文件，第二个接口去请求具体的ts文件
      */
     @PostMapping("/reportVideoPlayOnline")
     public ResponseVO reportVideoPlayOnline(@Validated WebVideoReportVideoPlayOnlineReqVO reqVO) {
 
-        return getSuccessResponseVO(null);
+        /**
+         * 通过 redis 的计数器给这个视频增加减少，通过轮询不断上报这个人在看，相当于心跳
+         * 如果没有心跳了，通过监听 redis 失效的 key 来减数量
+         */
+        return getSuccessResponseVO(redisComponent.reportVideoPlayOnline(reqVO.getFileId(), reqVO.getDeviceId()));
     }
 
 }
