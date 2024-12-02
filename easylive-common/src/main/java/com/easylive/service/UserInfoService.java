@@ -122,4 +122,19 @@ public interface UserInfoService {
 	 * @return
 	 */
 	TokenUserInfoDto login(String email, String password, String ipAddr);
+
+	/**
+	 * 获取用户信息
+	 * @param currentUserId 当前登录的用户ID
+	 * @param userId  查看的用户ID，如果不一样，需要展示关注按钮
+	 * @return
+	 */
+	UserInfo getUserDetailInfo(String currentUserId, String userId);
+
+	/**
+	 * 更新用户信息，需要更新会话信息
+	 * @param userInfo
+	 * @param tokenUserInfoDto
+	 */
+	void updateUserInfo(UserInfo userInfo, TokenUserInfoDto tokenUserInfoDto);
 }

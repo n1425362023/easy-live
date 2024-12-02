@@ -51,4 +51,9 @@ public class SysSettingDto implements Serializable {
      * 每天允许弹幕数
      */
     private Integer danmuCount = 20;
+
+    /**
+     * 修改昵称消耗的硬币数量
+     */
+    private Integer updateNicknameCoinCount = 3;
 }

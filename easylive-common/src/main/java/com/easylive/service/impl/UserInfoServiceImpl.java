@@ -8,15 +8,13 @@ import javax.annotation.Resource;
 
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.TokenUserInfoDto;
-import com.easylive.entity.enums.ThemeEnum;
-import com.easylive.entity.enums.UserSexEnum;
-import com.easylive.entity.enums.UserStatusEnum;
+import com.easylive.entity.enums.*;
 import com.easylive.exception.BusinessException;
 import com.easylive.utils.CopyTools;
 import org.springframework.stereotype.Service;
 
-import com.easylive.entity.enums.PageSize;
 import com.easylive.entity.query.UserInfoQuery;
 import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.vo.PaginationResultVO;
@@ -24,6 +22,7 @@ import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserInfoMapper;
 import com.easylive.service.UserInfoService;
 import com.easylive.utils.StringTools;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 
@@ -246,5 +245,48 @@ public class UserInfoServiceImpl implements UserInfoService {
 		redisComponent.saveTokenInfo(tokenUserInfoDto);
 
 		return tokenUserInfoDto;
+	}
+
+	@Override
+	public UserInfo getUserDetailInfo(String currentUserId, String userId) {
+		UserInfo userInfo = getUserInfoByUserId(userId);
+		if (userInfo == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_404);
+		}
+		// TODO 用户粉丝相关
+		return userInfo;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void updateUserInfo(UserInfo userInfo, TokenUserInfoDto tokenUserInfoDto) {
+		SysSettingDto sysSetting = redisComponent.getSysSetting();
+		UserInfo dbUserInfo = userInfoMapper.selectByUserId(tokenUserInfoDto.getUserId());
+		// 修改了昵称，需要扣硬币
+		if (!dbUserInfo.getNickName().equals(userInfo.getNickName()) && dbUserInfo.getCurrentIconCount() < sysSetting.getUpdateNicknameCoinCount()) {
+			throw new BusinessException("硬币不足，无法修改昵称");
+		}
+
+		// 扣硬币
+		if (!dbUserInfo.getNickName().equals(userInfo.getNickName())) {
+			Integer count = userInfoMapper.updateCoinCountInfo(dbUserInfo.getUserId(), -sysSetting.getUpdateNicknameCoinCount());
+			if (count == 0) {
+				throw new BusinessException("硬币不足，无法修改昵称");
+			}
+		}
+		userInfoMapper.updateByUserId(userInfo, tokenUserInfoDto.getUserId());
+
+		Boolean updateTokenFlag = false;
+		if (!Objects.equals(tokenUserInfoDto.getAvatar(), userInfo.getAvatar()) ||
+		    !Objects.equals(tokenUserInfoDto.getNickName(), userInfo.getNickName())) {
+			updateTokenFlag = true;
+		}
+
+		if (updateTokenFlag) {
+			// 更新token
+			tokenUserInfoDto.setNickName(userInfo.getNickName());
+			tokenUserInfoDto.setAvatar(userInfo.getAvatar());
+			redisComponent.updateTokenInfo(tokenUserInfoDto);
+		}
 	}
 }
