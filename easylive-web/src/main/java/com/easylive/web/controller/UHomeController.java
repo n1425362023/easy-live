@@ -1,9 +1,14 @@
 package com.easylive.web.controller;
 
+import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.enums.QueryUserFocusEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.po.UserFocus;
 import com.easylive.entity.po.UserInfo;
+import com.easylive.entity.query.UserFocusQuery;
 import com.easylive.entity.request.uhome.WebUHomeUpdateUserInfoReqVO;
+import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.entity.vo.UserInfoVO;
 import com.easylive.exception.BusinessException;
@@ -22,7 +27,6 @@ import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
-import java.util.Objects;
 
 /**
  * @Author: yudaxian
@@ -86,5 +90,70 @@ public class UHomeController extends ABaseController {
 
         return getSuccessResponseVO(null);
     }
+
+    /**
+     * 关注用户
+     * @param focusUserId
+     * @return
+     */
+    @PostMapping("/focus")
+    public ResponseVO focus(@Validated @NotBlank String focusUserId) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        String userId = tokenUserInfoDto.getUserId();
+
+        userFocusService.focusUser(userId, focusUserId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 查 focusUserId ，粉丝
+     * 查 userId， 关注的人
+     * @param focusUserId
+     * @return
+     */
+    @PostMapping("/cancelFocus")
+    public ResponseVO cancelFocus(@Validated @NotBlank String focusUserId) {
+
+        userFocusService.cancelFocusUser(getTokenUserInfoDto().getUserId(), focusUserId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    @PostMapping("/loadFocusList")
+    public ResponseVO loadFocusList(Integer pageNo, Integer pageSize) {
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+
+        UserFocusQuery query = new UserFocusQuery();
+        query.setPageNo(pageNo);
+        query.setPageSize(pageSize);
+        query.setOrderBy("u.focus_time desc");
+        /**
+         * 0: 关联关注
+         * 1: 关联粉丝
+         */
+        query.setQueryType(QueryUserFocusEnum.QUERY_FOCUS.getCode());
+        query.setUserId(tokenUserInfoDto.getUserId());
+
+        PaginationResultVO<UserFocus> page = userFocusService.findListByPage(query);
+        return getSuccessResponseVO(page);
+    }
+
+    @PostMapping("/loadFansList")
+    public ResponseVO loadFansList(Integer pageNo, Integer pageSize) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        UserFocusQuery query = new UserFocusQuery();
+        query.setPageNo(pageNo);
+        query.setPageSize(pageSize);
+        query.setOrderBy("u.focus_time desc");
+        query.setQueryType(QueryUserFocusEnum.QUERY_FANS.getCode());
+        query.setFocusUserId(tokenUserInfoDto.getUserId());
+
+        PaginationResultVO<UserFocus> page = userFocusService.findListByPage(query);
+        return getSuccessResponseVO(page);
+    }
+
 
 }

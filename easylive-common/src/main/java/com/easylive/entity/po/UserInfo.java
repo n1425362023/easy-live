@@ -104,6 +104,55 @@ public class UserInfo implements Serializable {
 	 */
 	private Integer theme;
 
+	private Integer fansCount;
+
+	private Integer focusCount;
+
+	private Integer likeCount;
+
+	private Integer playCount;
+
+	private Boolean haveFocus;
+
+	public Integer getPlayCount() {
+		return playCount;
+	}
+
+	public void setPlayCount(Integer playCount) {
+		this.playCount = playCount;
+	}
+
+	public Integer getLikeCount() {
+		return likeCount;
+	}
+
+	public void setLikeCount(Integer likeCount) {
+		this.likeCount = likeCount;
+	}
+
+	public Boolean getHaveFocus() {
+		return haveFocus;
+	}
+
+	public void setHaveFocus(Boolean haveFocus) {
+		this.haveFocus = haveFocus;
+	}
+
+	public Integer getFocusCount() {
+		return focusCount;
+	}
+
+	public void setFocusCount(Integer focusCount) {
+		this.focusCount = focusCount;
+	}
+
+	public Integer getFansCount() {
+		return fansCount;
+	}
+
+	public void setFansCount(Integer fansCount) {
+		this.fansCount = fansCount;
+	}
 
 	public void setUserId(String userId){
 		this.userId = userId;

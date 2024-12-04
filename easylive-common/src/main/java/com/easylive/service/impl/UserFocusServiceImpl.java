@@ -1,9 +1,17 @@
 package com.easylive.service.impl;
 
+import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.UserStatusEnum;
+import com.easylive.entity.po.UserInfo;
+import com.easylive.entity.query.UserInfoQuery;
+import com.easylive.exception.BusinessException;
+import com.easylive.mappers.UserInfoMapper;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
@@ -24,6 +32,9 @@ public class UserFocusServiceImpl implements UserFocusService {
 
 	@Resource
 	private UserFocusMapper<UserFocus, UserFocusQuery> userFocusMapper;
+
+	@Resource
+	private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -126,5 +137,38 @@ public class UserFocusServiceImpl implements UserFocusService {
 	@Override
 	public Integer deleteUserFocusByUserIdAndFocusUserId(String userId, String focusUserId) {
 		return this.userFocusMapper.deleteByUserIdAndFocusUserId(userId, focusUserId);
+	}
+
+	/**
+	 * @param userId 当前用户ID
+	 * @param focusUserId  关注的人的ID
+	 */
+	@Override
+	public void focusUser(String userId, String focusUserId) {
+		if (Objects.equals(userId, focusUserId)) {
+			throw new BusinessException("不能关注自己");
+		}
+		UserFocus userFocus = userFocusMapper.selectByUserIdAndFocusUserId(userId, focusUserId);
+		if (userFocus != null) {
+			throw new BusinessException("已经关注过了");
+		}
+		UserInfo focusUserInfo = userInfoMapper.selectByUserId(focusUserId);
+		if (focusUserInfo == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+
+		if (Objects.equals(focusUserInfo.getStatus(), UserStatusEnum.DISABLED.getCode())) {
+			throw new BusinessException("对方已被禁用");
+		}
+		UserFocus bean = new UserFocus();
+		bean.setUserId(userId);
+		bean.setFocusUserId(focusUserId);
+		bean.setFocusTime(new Date());
+		userFocusMapper.insert(bean);
+	}
+
+	@Override
+	public void cancelFocusUser(String userId, String focusUserId) {
+		userFocusMapper.deleteByUserIdAndFocusUserId(userId, focusUserId);
 	}
 }

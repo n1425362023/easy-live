@@ -6,6 +6,8 @@ import com.easylive.entity.query.UserFocusQuery;
 import com.easylive.entity.po.UserFocus;
 import com.easylive.entity.vo.PaginationResultVO;
 
+import javax.validation.constraints.NotBlank;
+
 
 /**
  * 用户关注表 业务接口
@@ -69,4 +71,7 @@ public interface UserFocusService {
 	 */
 	Integer deleteUserFocusByUserIdAndFocusUserId(String userId,String focusUserId);
 
+    void focusUser(String userId, String focusUserId);
+
+    void cancelFocusUser(String userId, String focusUserId);
 }

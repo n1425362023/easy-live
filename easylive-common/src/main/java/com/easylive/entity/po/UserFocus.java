@@ -32,6 +32,55 @@ public class UserFocus implements Serializable {
 	@DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private Date focusTime;
 
+	private String otherNickName;
+
+	private String otherUserId;
+
+	private String otherIntroduction;
+
+	private String otherAvatar;
+
+	private Integer focusType;
+
+	public Integer getFocusType() {
+		return focusType;
+	}
+
+	public void setFocusType(Integer focusType) {
+		this.focusType = focusType;
+	}
+
+	public String getOtherAvatar() {
+		return otherAvatar;
+	}
+
+	public void setOtherAvatar(String otherAvatar) {
+		this.otherAvatar = otherAvatar;
+	}
+
+	public String getOtherIntroduction() {
+		return otherIntroduction;
+	}
+
+	public void setOtherIntroduction(String otherIntroduction) {
+		this.otherIntroduction = otherIntroduction;
+	}
+
+	public String getOtherNickName() {
+		return otherNickName;
+	}
+
+	public void setOtherNickName(String otherNickName) {
+		this.otherNickName = otherNickName;
+	}
+
+	public String getOtherUserId() {
+		return otherUserId;
+	}
+
+	public void setOtherUserId(String otherUserId) {
+		this.otherUserId = otherUserId;
+	}
 
 	public void setUserId(String userId){
 		this.userId = userId;

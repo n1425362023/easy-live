@@ -11,7 +11,10 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
+import com.easylive.entity.po.UserFocus;
+import com.easylive.entity.query.UserFocusQuery;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.UserFocusMapper;
 import com.easylive.utils.CopyTools;
 import org.springframework.stereotype.Service;
 
@@ -37,6 +40,9 @@ public class UserInfoServiceImpl implements UserInfoService {
 
 	@Resource
 	private RedisComponent redisComponent;
+
+	@Resource
+	private UserFocusMapper<UserFocus, UserFocusQuery> userFocusMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -253,7 +259,20 @@ public class UserInfoServiceImpl implements UserInfoService {
 		if (userInfo == null) {
 			throw new BusinessException(ResponseCodeEnum.CODE_404);
 		}
-		// TODO 用户粉丝相关
+		// TODO 获赞数 播放数
+
+		Integer fansCount = userFocusMapper.selectFansCount(userId);
+		Integer focusCount = userFocusMapper.selectFocusCount(userId);
+		userInfo.setFansCount(fansCount);
+		userInfo.setFocusCount(focusCount);
+		if (currentUserId == null) {
+			// 未登录
+			userInfo.setHaveFocus(false);
+		} else {
+			UserFocus userFocus = userFocusMapper.selectByUserIdAndFocusUserId(currentUserId, userId);
+			userInfo.setHaveFocus(userFocus == null ? false : true);
+		}
+
 		return userInfo;
 	}
 
