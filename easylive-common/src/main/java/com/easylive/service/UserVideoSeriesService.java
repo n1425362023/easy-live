@@ -6,6 +6,8 @@ import com.easylive.entity.query.UserVideoSeriesQuery;
 import com.easylive.entity.po.UserVideoSeries;
 import com.easylive.entity.vo.PaginationResultVO;
 
+import javax.validation.constraints.NotBlank;
+
 
 /**
  * 用户合集表 业务接口
@@ -69,4 +71,12 @@ public interface UserVideoSeriesService {
 	 */
 	Integer deleteUserVideoSeriesBySeriesId(Integer seriesId);
 
+    List<UserVideoSeries> getUserAllSeries(String userId);
+
+	void saveUserVideoSeries(UserVideoSeries userVideoSeries, String videoIds);
+
+	/**
+	 * 保存合集中具体的视频信息
+	 */
+	void saveSeriesVideo(String userId, Integer seriesId, String videoIds);
 }

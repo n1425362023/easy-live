@@ -1,6 +1,8 @@
 package com.easylive.entity.query;
 
 
+import java.util.List;
+
 /**
  * 视频信息（正式）参数
  */
@@ -168,6 +170,24 @@ public class VideoInfoQuery extends BaseParam {
 	 * 是否查询用户信息
 	 */
 	private Boolean queryUserInfo;
+
+	/**
+	 * 根据视频ID查询多个视频信息
+	 */
+	private List<String> videoIds;
+
+	/**
+	 * 不查询的视频ID
+	 */
+	private List<String> filterVideoIds;
+
+	public List<String> getVideoIds() {
+		return videoIds;
+	}
+
+	public void setVideoIds(List<String> videoIds) {
+		this.videoIds = videoIds;
+	}
 
 	public Boolean getQueryUserInfo() {
 		return queryUserInfo;
@@ -526,4 +546,11 @@ public class VideoInfoQuery extends BaseParam {
 		return this.lastPlayTimeEnd;
 	}
 
+	public void setFilterVideoIds(List<String> filterVideoIds) {
+		this.filterVideoIds = filterVideoIds;
+	}
+
+	public List<String> getFilterVideoIds() {
+		return filterVideoIds;
+	}
 }

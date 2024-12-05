@@ -2,11 +2,15 @@ package com.easylive.web.controller;
 
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
-import com.easylive.entity.enums.QueryUserFocusEnum;
-import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.*;
+import com.easylive.entity.po.UserAction;
 import com.easylive.entity.po.UserFocus;
 import com.easylive.entity.po.UserInfo;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.UserActionQuery;
 import com.easylive.entity.query.UserFocusQuery;
+import com.easylive.entity.query.VideoInfoQuery;
+import com.easylive.entity.request.uhome.WebUHomeLoadVideoListReqVO;
 import com.easylive.entity.request.uhome.WebUHomeUpdateUserInfoReqVO;
 import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.entity.vo.ResponseVO;
@@ -27,6 +31,9 @@ import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @Author: yudaxian
@@ -152,6 +159,56 @@ public class UHomeController extends ABaseController {
         query.setFocusUserId(tokenUserInfoDto.getUserId());
 
         PaginationResultVO<UserFocus> page = userFocusService.findListByPage(query);
+        return getSuccessResponseVO(page);
+    }
+
+    @PostMapping("/loadVideoList")
+    public ResponseVO loadVideoList(@Validated WebUHomeLoadVideoListReqVO reqVO) {
+
+        VideoInfoQuery query = new VideoInfoQuery();
+        /**
+         * tyoe != null ：首页，默认展示前10个
+         * type == null ：投稿，分页查询，按照orderType来排序
+         */
+        if (reqVO.getType() != null) {
+            query.setPageSize(PageSize.SIZE10.getSize());
+        }
+
+        VideoOrderTypeEnum orderTypeEnum = VideoOrderTypeEnum.getByType(reqVO.getType());
+        if (orderTypeEnum == null) {
+            // 默认按照发布时间
+            orderTypeEnum = VideoOrderTypeEnum.CREATE_TIME;
+        }
+        query.setOrderBy(orderTypeEnum.getField() + " desc");
+        query.setVideoNameFuzzy(reqVO.getVideoName());
+        query.setPageNo(reqVO.getPageNo());
+        query.setUserId(reqVO.getUserId());
+
+        PaginationResultVO<VideoInfo> page = videoInfoService.findListByPage(query);
+
+        return getSuccessResponseVO(page);
+    }
+
+    @PostMapping("/loadUserCollection")
+    public ResponseVO loadUserCollection(@Validated Integer pageNo, @NotBlank String userId) {
+
+        UserActionQuery query = new UserActionQuery();
+
+        query.setPageNo(pageNo);
+        query.setOrderBy("action_time desc");
+        query.setUserId(userId);
+        query.setActionType(UserActionTypeEnum.VIDEO_COLLECT.getType());
+
+        PaginationResultVO<UserAction> listByPage = userActionService.findListByPage(query);
+        List<String> videoIds = listByPage.getList().stream().map(UserAction::getVideoId).collect(Collectors.toList());
+        VideoInfoQuery videoInfoQuery = new VideoInfoQuery();
+        if (videoIds.isEmpty()) {
+            videoIds.add("");
+        }
+        videoInfoQuery.setVideoIds(videoIds);
+
+        PaginationResultVO<VideoInfo> page = videoInfoService.findListByPage(videoInfoQuery);
+
         return getSuccessResponseVO(page);
     }
 

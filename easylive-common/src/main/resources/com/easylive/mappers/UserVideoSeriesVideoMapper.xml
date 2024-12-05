@@ -242,5 +242,8 @@
 	<select id="selectBySeriesIdAndVideoId" resultMap="base_result_map" >
 		select <include refid="base_column_list" /> from user_video_series_video u where series_id=#{seriesId} and video_id=#{videoId}
 	</select>
+    <select id="selectMaxSort" resultType="java.lang.Integer">
+		SELECT ifnull(max(sort), 0) FROM user_video_series_video u WHERE series_id=#{seriesId}
+	</select>
 
 </mapper>

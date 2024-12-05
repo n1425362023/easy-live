@@ -304,4 +304,14 @@
 		select <include refid="base_column_list" /> from user_video_series u where series_id=#{seriesId}
 	</select>
 
+    <select id="selectUserAllSeries" resultMap="base_result_map" >
+		select <include refid="base_column_list" />,
+		    v.
+		    from user_video_series u
+		        where user_id=#{userId}
+	</select>
+	<select id="selectMaxSort" resultType="java.lang.Integer">
+		select ifnull(max(sort), 0) from user_video_series where user_id=#{userId}
+	</select>
+
 </mapper>
