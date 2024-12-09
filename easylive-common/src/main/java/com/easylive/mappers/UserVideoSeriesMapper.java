@@ -30,4 +30,8 @@ public interface UserVideoSeriesMapper<T,P> extends BaseMapper<T,P> {
     List<T> selectUserAllSeries(@Param("userId") String userId);
 
 	Integer selectMaxSort(@Param("userId") String userId);
+
+    void updateBatch(@Param("updateList") List<T> updateList);
+
+	List<T> findVideoSeriesWithVideo(@Param("query") P userVideoSeriesQuery);
 }

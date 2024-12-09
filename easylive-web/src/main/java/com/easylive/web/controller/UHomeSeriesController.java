@@ -10,6 +10,7 @@ import com.easylive.entity.request.uhome.WebUHomeUpdateUserInfoReqVO;
 import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.entity.vo.UserInfoVO;
+import com.easylive.entity.vo.UserVideoSeriesDetailVO;
 import com.easylive.exception.BusinessException;
 import com.easylive.service.*;
 import com.easylive.utils.CopyTools;
@@ -107,4 +108,103 @@ public class UHomeSeriesController extends ABaseController {
         return getSuccessResponseVO(list);
     }
 
+    /**
+     * 获取系列中的具体视频信息
+     */
+    @PostMapping("/getVideoSeriesDetail")
+    public ResponseVO getVideoSeriesDetail(@Validated @NotNull Integer seriesId) {
+
+        UserVideoSeries videoSeries = userVideoSeriesService.getUserVideoSeriesBySeriesId(seriesId);
+        if (videoSeries == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_404);
+        }
+
+        UserVideoSeriesVideoQuery userVideoSeriesVideoQuery = new UserVideoSeriesVideoQuery();
+        userVideoSeriesVideoQuery.setSeriesId(seriesId);
+        userVideoSeriesVideoQuery.setOrderBy("sort asc");
+        userVideoSeriesVideoQuery.setQueryVideoInfo(true);
+        List<UserVideoSeriesVideo> videoSeriesVideos = userVideoSeriesVideoService.findListByParam(userVideoSeriesVideoQuery);
+
+        UserVideoSeriesDetailVO vo = new UserVideoSeriesDetailVO();
+        vo.setVideoSeries(videoSeries);
+        vo.setSeriesVideoList(videoSeriesVideos);
+
+        return getSuccessResponseVO(vo);
+    }
+
+    /**
+     * 保存视频合集信息
+     */
+    @PostMapping("/saveSeriesVideo")
+    public ResponseVO saveSeriesVideo(@Validated @NotBlank String videoIds, @NotNull Integer seriesId) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        userVideoSeriesService.saveSeriesVideo(tokenUserInfoDto.getUserId(), seriesId, videoIds);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 删除集合里的视频
+     */
+    @PostMapping("/delSeriesVideo")
+    public ResponseVO delSeriesVideo(@Validated @NotNull Integer seriesId, @NotBlank String videoId) {
+
+        UserVideoSeries videoSeriesBySeriesId = userVideoSeriesService.getUserVideoSeriesBySeriesId(seriesId);
+        if (videoSeriesBySeriesId == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+
+        UserVideoSeriesVideo videoSeries = userVideoSeriesVideoService.getUserVideoSeriesVideoBySeriesIdAndVideoId(seriesId, videoId);
+        if (videoSeries == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+
+        // 另一种方法是删除时带上userId，通过token中取出，这样可以避免别人搞破坏
+
+        userVideoSeriesVideoService.deleteUserVideoSeriesVideoBySeriesIdAndVideoId(seriesId, videoId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 删除合集
+     */
+    @PostMapping("/delVideoSeries")
+    public ResponseVO delVideoSeries(@Validated @NotNull Integer seriesId) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        String userId = tokenUserInfoDto.getUserId();
+
+        userVideoSeriesService.deleteVideoSeries(userId, seriesId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 更改视频集合的顺序
+     * @param seriesIds
+     * @return
+     */
+    @PostMapping("/changeVideoSeriesSort")
+    public ResponseVO changeVideoSeriesSort(@Validated @NotBlank String seriesIds) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        userVideoSeriesService.changeVideoSeriesSort(tokenUserInfoDto.getUserId(), seriesIds);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 查集合和对应的视频
+     * @return
+     */
+    @PostMapping("/loadVideoSeriesWithVideo")
+    public ResponseVO loadVideoSeriesWithVideo(@Validated @NotBlank String userId) {
+        UserVideoSeriesQuery userVideoSeriesQuery = new UserVideoSeriesQuery();
+        userVideoSeriesQuery.setUserId(userId);
+        userVideoSeriesQuery.setOrderBy("sort asc");
+        List<UserVideoSeries> userVideoSeriesList = userVideoSeriesService.findVideoSeriesWithVideo(userVideoSeriesQuery);
+        return getSuccessResponseVO(userVideoSeriesList);
+    }
 }

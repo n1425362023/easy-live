@@ -145,7 +145,21 @@ public class UserVideoSeriesServiceImpl implements UserVideoSeriesService {
 
 	@Override
 	public List<UserVideoSeries> getUserAllSeries(String userId) {
-		return userVideoSeriesMapper.selectUserAllSeries(userId);
+		List<UserVideoSeries> userVideoSeries = userVideoSeriesMapper.selectUserAllSeries(userId);
+		List<UserVideoSeriesVideo> userVideoSeriesVideos = userVideoSeriesVideoMapper.selectSeriesVideoInfo(userId);
+
+		if (userVideoSeries != null && userVideoSeries.size() > 0 && userVideoSeriesVideos != null && userVideoSeriesVideos.size() > 0) {
+			userVideoSeries.forEach(i -> {
+				userVideoSeriesVideos.forEach(j -> {
+					if (Objects.equals(i.getSeriesId(), j.getSeriesId())) {
+						i.setCover(j.getCover());
+					}
+				});
+			});
+
+		}
+
+		return userVideoSeries;
 	}
 
 	@Override
@@ -213,6 +227,47 @@ public class UserVideoSeriesServiceImpl implements UserVideoSeriesService {
 			userVideoSeriesVideo.setUserId(userId);
 			insertList.add(userVideoSeriesVideo);
 		}
-		userVideoSeriesVideoMapper.insertBatch(insertList);
+		userVideoSeriesVideoMapper.insertOrUpdateBatch(insertList);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void deleteVideoSeries(String userId, Integer seriesId) {
+		UserVideoSeriesQuery userVideoSeriesQuery = new UserVideoSeriesQuery();
+		userVideoSeriesQuery.setUserId(userId);
+		userVideoSeriesQuery.setSeriesId(seriesId);
+		userVideoSeriesMapper.deleteByParam(userVideoSeriesQuery);
+
+		UserVideoSeriesVideoQuery userVideoSeriesVideoQuery = new UserVideoSeriesVideoQuery();
+		userVideoSeriesVideoQuery.setSeriesId(seriesId);
+		userVideoSeriesVideoQuery.setUserId(userId);
+		userVideoSeriesVideoMapper.deleteByParam(userVideoSeriesVideoQuery);
+	}
+
+	@Override
+	public void changeVideoSeriesSort(String userId, String seriesIds) {
+		String[] seriesIdArr = seriesIds.split(",");
+		UserVideoSeriesQuery query = new UserVideoSeriesQuery();
+		query.setUserId(userId);
+		query.setSeriesIds(seriesIdArr);
+		List<UserVideoSeries> userVideoSeriesList = userVideoSeriesMapper.selectList(query);
+		if (userVideoSeriesList != null && userVideoSeriesList.size() != seriesIdArr.length) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		Integer sort = 0;
+		List<UserVideoSeries> updateList = new ArrayList<>();
+		for (String seriesId : seriesIdArr) {
+			UserVideoSeries userVideoSeries = new UserVideoSeries();
+			userVideoSeries.setSort(++sort);
+			userVideoSeries.setUserId(userId);
+			userVideoSeries.setSeriesId(Integer.valueOf(seriesId));
+			updateList.add(userVideoSeries);
+		}
+		userVideoSeriesMapper.updateBatch(updateList);
+	}
+
+	@Override
+	public List<UserVideoSeries> findVideoSeriesWithVideo(UserVideoSeriesQuery userVideoSeriesQuery) {
+		return userVideoSeriesMapper.findVideoSeriesWithVideo(userVideoSeriesQuery);
 	}
 }

@@ -2,6 +2,8 @@ package com.easylive.mappers;
 
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 用户视频合集列表 数据库操作接口
  */
@@ -26,4 +28,6 @@ public interface UserVideoSeriesVideoMapper<T,P> extends BaseMapper<T,P> {
 
 
     Integer selectMaxSort(@Param("seriesId") Integer seriesId);
+
+	List<T> selectSeriesVideoInfo(@Param("userId") String userId);
 }

@@ -45,6 +45,9 @@
 			<if test="query.updateTime != null and query.updateTime!=''">
 				 <![CDATA[ and  u.update_time=str_to_date(#{query.updateTime}, '%Y-%m-%d') ]]>
 			</if>
+			<if test="query.seriesIds != null and query.seriesIds.length>0">
+				and u.series_id in (<foreach collection="query.seriesIds" separator="," item="item">#{item}</foreach> )
+			</if>
 	</sql>
 	<!-- 通用条件列-->
 	<sql id="base_condition">
@@ -293,6 +296,11 @@
  		 </set>
  		 where series_id=#{seriesId}
 	</update>
+	<update id="updateBatch">
+		<foreach collection="updateList" separator=";" item="item">
+			update user_video_series set sort = #{item.sort} where series_id = #{item.seriesId} and user_id = #{item.userId}
+		</foreach>
+	</update>
 
 	<!-- 根据SeriesId删除-->
 	<delete id="deleteBySeriesId">
@@ -305,13 +313,34 @@
 	</select>
 
     <select id="selectUserAllSeries" resultMap="base_result_map" >
-		select <include refid="base_column_list" />,
-		    v.
+		select <include refid="base_column_list" />
 		    from user_video_series u
 		        where user_id=#{userId}
+		        order by sort
 	</select>
 	<select id="selectMaxSort" resultType="java.lang.Integer">
 		select ifnull(max(sort), 0) from user_video_series where user_id=#{userId}
+	</select>
+	
+	<resultMap id="base_result_map_video" type="com.easylive.entity.po.UserVideoSeries" extends="base_result_map">
+		<collection property="videoInfoList" column="series_id" select="com.easylive.mappers.UserVideoSeriesMapper.selectVideoList">
+		</collection>
+	</resultMap>
+	<select id="selectVideoList" resultType="com.easylive.entity.po.VideoInfo">
+         select v.video_id, v.video_name, v.video_cover,v.play_count, v.create_time
+         from user_video_series_video uv inner join video_info v on uv.video_id = v.video_id
+         where uv.series_id = #{seriesId}
+         order by uv.sort asc limit 5
+	</select>
+	<select id="findVideoSeriesWithVideo" resultMap="base_result_map_video">
+		select <include refid="base_column_list" /> from user_video_series u
+		<include refid="query_condition" />
+		<if test="query.orderBy!=null">
+			order by ${query.orderBy}
+		</if>
+		<if test="query.simplePage!=null">
+			limit #{query.simplePage.start},#{query.simplePage.end}
+		</if>
 	</select>
 
 </mapper>

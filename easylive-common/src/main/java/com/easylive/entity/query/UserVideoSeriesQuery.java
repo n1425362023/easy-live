@@ -47,6 +47,15 @@ public class UserVideoSeriesQuery extends BaseParam {
 
 	private String updateTimeEnd;
 
+	private String[] seriesIds;
+
+	public String[] getSeriesIds() {
+		return seriesIds;
+	}
+
+	public void setSeriesIds(String[] seriesIds) {
+		this.seriesIds = seriesIds;
+	}
 
 	public void setSeriesId(Integer seriesId){
 		this.seriesId = seriesId;

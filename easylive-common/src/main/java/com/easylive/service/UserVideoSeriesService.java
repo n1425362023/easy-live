@@ -7,6 +7,7 @@ import com.easylive.entity.po.UserVideoSeries;
 import com.easylive.entity.vo.PaginationResultVO;
 
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 
 
 /**
@@ -79,4 +80,10 @@ public interface UserVideoSeriesService {
 	 * 保存合集中具体的视频信息
 	 */
 	void saveSeriesVideo(String userId, Integer seriesId, String videoIds);
+
+	void deleteVideoSeries(String userId, Integer seriesId);
+
+	void changeVideoSeriesSort(String userId, String seriesIds);
+
+	List<UserVideoSeries> findVideoSeriesWithVideo(UserVideoSeriesQuery userVideoSeriesQuery);
 }
