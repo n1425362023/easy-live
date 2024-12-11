@@ -66,6 +66,35 @@ public class VideoDanmuQuery extends BaseParam {
 	 */
 	private Integer time;
 
+	private String videoUserId;
+
+	private Boolean queryUserInfo;
+
+	private Boolean queryVideoInfo;
+
+	public String getVideoUserId() {
+		return videoUserId;
+	}
+
+	public void setVideoUserId(String videoUserId) {
+		this.videoUserId = videoUserId;
+	}
+
+	public Boolean getQueryUserInfo() {
+		return queryUserInfo;
+	}
+
+	public void setQueryUserInfo(Boolean queryUserInfo) {
+		this.queryUserInfo = queryUserInfo;
+	}
+
+	public Boolean getQueryVideoInfo() {
+		return queryVideoInfo;
+	}
+
+	public void setQueryVideoInfo(Boolean queryVideoInfo) {
+		this.queryVideoInfo = queryVideoInfo;
+	}
 
 	public void setDanmuId(Integer danmuId){
 		this.danmuId = danmuId;

@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Resource;
@@ -13,23 +15,17 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.enums.*;
-import com.easylive.entity.po.VideoInfo;
-import com.easylive.entity.po.VideoInfoFile;
-import com.easylive.entity.po.VideoInfoFilePost;
+import com.easylive.entity.po.*;
 import com.easylive.entity.query.*;
 import com.easylive.exception.BusinessException;
-import com.easylive.mappers.VideoInfoFileMapper;
-import com.easylive.mappers.VideoInfoFilePostMapper;
-import com.easylive.mappers.VideoInfoMapper;
+import com.easylive.mappers.*;
 import com.easylive.utils.CopyTools;
 import com.easylive.utils.FFmpegUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.http.impl.nio.reactor.ExceptionEvent;
 import org.springframework.stereotype.Service;
-import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.vo.PaginationResultVO;
-import com.easylive.mappers.VideoInfoPostMapper;
 import com.easylive.service.VideoInfoPostService;
 import com.easylive.utils.StringTools;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +38,8 @@ import org.springframework.util.ObjectUtils;
 @Service("videoInfoPostService")
 @Slf4j
 public class VideoInfoPostServiceImpl implements VideoInfoPostService {
+
+	private ExecutorService executorService = Executors.newFixedThreadPool(10);
 
 	@Resource
 	private VideoInfoPostMapper<VideoInfoPost, VideoInfoPostQuery> videoInfoPostMapper;
@@ -64,6 +62,14 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 	@Resource
 	private VideoInfoFileMapper<VideoInfoFile, VideoInfoFileQuery> videoInfoFileMapper;
 
+	@Resource
+	private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
+
+	@Resource
+	private VideoDanmuMapper<VideoDanmu, VideoDanmuQuery> videoDanmuMapper;
+
+	@Resource
+	private VideoCommentMapper<VideoComment, VideoCommentQuery> videoCommentMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -287,7 +293,7 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 			}
 		}
 
-		videoInfoFilePostMapper.insertBatch(uploadFilePostList);
+		videoInfoFilePostMapper.insertOrUpdateBatch(uploadFilePostList);
 
 		/**
 		 * addFileList 在新增的情况下，默认就是传过来的文件
@@ -312,10 +318,10 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 		VideoInfoPost dbVideoInfoPost = videoInfoPostMapper.selectByVideoId(videoInfoPost.getVideoId());
 
 		// 标题，封面，简介，标签
-		if (!videoInfoPost.getVideoName().equals(dbVideoInfoPost.getVideoName()) ||
-		    !videoInfoPost.getVideoCover().equals(dbVideoInfoPost.getVideoCover()) ||
-		    !videoInfoPost.getIntroduction().equals(dbVideoInfoPost.getIntroduction()) ||
-			!videoInfoPost.getTags().equals(dbVideoInfoPost.getTags())
+		if (!Objects.equals(videoInfoPost.getVideoName(), dbVideoInfoPost.getVideoName()) ||
+		    !Objects.equals(videoInfoPost.getVideoCover(), dbVideoInfoPost.getVideoCover()) ||
+		    !Objects.equals(videoInfoPost.getIntroduction(), dbVideoInfoPost.getIntroduction() == null ? "" : dbVideoInfoPost.getIntroduction()) ||
+			!Objects.equals(videoInfoPost.getTags(), dbVideoInfoPost.getTags())
 		    ) {
 			return true;
 		}
@@ -571,5 +577,86 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 		// TODO 审核通过后保存信息到ES里头，其实也可以用定时任务查询，因为有create_time和update_time字段，可以根据这两个字段来判断是否需要更新ES
 
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void changeVideoInteraction(String userId, String videoId, String interaction) {
+		/**
+		 * 开启，关闭评论不需要审核，直接更新即可
+		 */
+		VideoInfoPost videoInfoPost = videoInfoPostMapper.selectByVideoId(videoId);
+		if (!Objects.equals(userId, videoInfoPost.getUserId())) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		VideoInfoPost updateInfo = new VideoInfoPost();
+		updateInfo.setInteraction(interaction);
+		videoInfoPostMapper.updateByVideoId(updateInfo, videoId);
+
+		// 正式表中也更新
+		VideoInfo updateVideoInfo = new VideoInfo();
+		updateVideoInfo.setInteraction(interaction);
+		videoInfoMapper.updateByVideoId(updateVideoInfo, videoId);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void deleteVideoInfo(String userId, String videoId) {
+		VideoInfoPost videoInfoPost = videoInfoPostMapper.selectByVideoId(videoId);
+		if (videoInfoPost != null && userId != null && !Objects.equals(userId, videoInfoPost.getUserId())) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		// 删除视频信息
+		videoInfoPostMapper.deleteByVideoId(videoId);
+
+		// 正式表中也删除
+		videoInfoMapper.deleteByVideoId(videoId);
+
+
+		// 硬币减少
+		SysSettingDto sysSetting = redisComponent.getSysSetting();
+		if (!StringTools.isEmpty(userId)) {
+			userInfoMapper.updateCoinCountInfo(userId, -sysSetting.getPostVideoCoinCount());
+		}
+
+		// TODO 删除ES中的记录
+
+		/**
+		 * 用线程池异步删除文件
+		 */
+		executorService.execute(() -> {
+			// 删除视频文件信息
+			VideoInfoFilePostQuery videoInfoFilePostQuery = new VideoInfoFilePostQuery();
+			videoInfoFilePostQuery.setUserId(userId);
+			videoInfoFilePostQuery.setVideoId(videoId);
+			List<VideoInfoFilePost> filePostList = videoInfoFilePostMapper.selectList(videoInfoFilePostQuery);
+			videoInfoFilePostMapper.deleteByParam(videoInfoFilePostQuery);
+
+			VideoInfoFileQuery videoInfoFileQuery = new VideoInfoFileQuery();
+			videoInfoFileQuery.setVideoId(videoId);
+			videoInfoFileQuery.setUserId(userId);
+			videoInfoFileMapper.deleteByParam(videoInfoFileQuery);
+
+			// 删除弹幕，评论
+			VideoDanmuQuery videoDanmuQuery = new VideoDanmuQuery();
+			videoDanmuQuery.setVideoId(videoId);
+			videoDanmuMapper.deleteByParam(videoDanmuQuery);
+
+			VideoCommentQuery videoCommentQuery = new VideoCommentQuery();
+			videoCommentQuery.setVideoId(videoId);
+			videoCommentMapper.deleteByParam(videoCommentQuery);
+
+			// 删除文件
+			if (!filePostList.isEmpty()) {
+				for (VideoInfoFilePost item : filePostList) {
+                    try {
+                        FileUtils.deleteDirectory(new File(appConfig.getProjectFolder() + item.getFilePath()));
+                    } catch (IOException e) {
+                        log.error("删除文件失败", e);
+						log.error("文件路径", item.getFilePath());
+                    }
+                }
+			}
+		});
 	}
 }

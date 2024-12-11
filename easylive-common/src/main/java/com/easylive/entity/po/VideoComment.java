@@ -88,6 +88,26 @@ public class VideoComment implements Serializable {
 
 	private List<VideoComment> children;
 
+	private String videoName;
+
+	private String videoCover;
+
+	public String getVideoCover() {
+		return videoCover;
+	}
+
+	public void setVideoCover(String videoCover) {
+		this.videoCover = videoCover;
+	}
+
+	public String getVideoName() {
+		return videoName;
+	}
+
+	public void setVideoName(String videoName) {
+		this.videoName = videoName;
+	}
+
 	public List<VideoComment> getChildren() {
 		return children;
 	}

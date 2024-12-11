@@ -88,6 +88,19 @@ public class VideoCommentQuery extends BaseParam {
 	 */
 	private Boolean loadChildren;
 
+	/**
+	 * 是否查询视频信息
+	 */
+	private Boolean queryVideoInfo;
+
+	public Boolean getQueryVideoInfo() {
+		return queryVideoInfo;
+	}
+
+	public void setQueryVideoInfo(Boolean queryVideoInfo) {
+		this.queryVideoInfo = queryVideoInfo;
+	}
+
 	public Boolean getLoadChildren() {
 		return loadChildren;
 	}

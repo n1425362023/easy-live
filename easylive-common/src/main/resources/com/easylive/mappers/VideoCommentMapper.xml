@@ -147,7 +147,17 @@
 
 	<!-- 查询集合-->
 	<select id="selectList" resultMap="base_result_map" >
-		 SELECT <include refid="base_column_list" /> FROM video_comment v <include refid="query_condition" />
+		 SELECT <include refid="base_column_list" />
+		     <if test="query.queryVideoInfo">
+				 ,vi.video_cover,vi.video_name,u1.nick_name,u1.avatar,u2.nick_name replyNickName,u2.avatar replyAvatar
+			 </if>
+		     FROM video_comment v
+			<if test="query.queryVideoInfo">
+				inner join video_info vi on v.video_id = vi.video_id
+				left join user_info u1 on v.user_id = u1.user_id
+				left join user_info u2 on v.reply_user_id = u2.user_id
+			</if>
+		     <include refid="query_condition" />
 		 <if test="query.orderBy!=null">
 			 order by ${query.orderBy}
 		 </if>
@@ -158,7 +168,11 @@
 
 	<!-- 查询数量-->
 	<select id="selectCount" resultType="java.lang.Integer" >
-		 SELECT count(1) FROM video_comment v <include refid="query_condition" />
+		 SELECT count(1) FROM video_comment v
+		<if test="query.queryVideoInfo">
+			inner join video_info vi on v.video_id = vi.video_id
+		</if>
+		 <include refid="query_condition" />
 	</select>
 
 	<!-- 插入 （匹配有值的字段）-->

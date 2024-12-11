@@ -7,6 +7,8 @@ import com.easylive.entity.query.VideoInfoPostQuery;
 import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.vo.PaginationResultVO;
 
+import javax.validation.constraints.NotBlank;
+
 
 /**
  * 视频信息（审核用） 业务接口
@@ -75,4 +77,8 @@ public interface VideoInfoPostService {
     void transferVideoFile(VideoInfoFilePost videoInfoFilePost);
 
     void auditVideo(String videoId, Integer status, String reason);
+
+    void deleteVideoInfo(String userId, String videoId);
+
+	void changeVideoInteraction(String userId, String videoId, String interaction);
 }

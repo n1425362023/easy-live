@@ -1,20 +1,20 @@
 package com.easylive.web.controller;
 
 import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.VideoStatusEnum;
-import com.easylive.entity.po.VideoInfo;
-import com.easylive.entity.po.VideoInfoFilePost;
-import com.easylive.entity.po.VideoInfoPost;
+import com.easylive.entity.po.*;
+import com.easylive.entity.query.VideoDanmuQuery;
+import com.easylive.entity.query.VideoInfoFilePostQuery;
 import com.easylive.entity.query.VideoInfoPostQuery;
 import com.easylive.entity.request.ucenter.WebUcenterLoadVideoList;
 import com.easylive.entity.request.ucenter.WebUcenterPostVideoReqVO;
 import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.entity.vo.ResponseVO;
+import com.easylive.entity.vo.VideoPostEditInfoVO;
 import com.easylive.entity.vo.VideoStatusCountInfoVO;
-import com.easylive.service.VideoInfoFilePostService;
-import com.easylive.service.VideoInfoFileService;
-import com.easylive.service.VideoInfoPostService;
-import com.easylive.service.VideoInfoService;
+import com.easylive.exception.BusinessException;
+import com.easylive.service.*;
 import com.easylive.utils.JsonUtil;
 import com.easylive.utils.StringTools;
 import org.apache.coyote.Response;
@@ -24,7 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @Author: yudaxian
@@ -51,6 +54,12 @@ public class UcenterViodePostController extends ABaseController {
 
     @Resource
     private VideoInfoFileService videoInfoFileService;
+
+    @Resource
+    private VideoCommentService videoCommentService;
+
+    @Resource
+    private VideoDanmuService videoDanmuService;
 
     /**
      * 发布和修改视频
@@ -142,4 +151,98 @@ public class UcenterViodePostController extends ABaseController {
         return getSuccessResponseVO(rspVO);
     }
 
+    /**
+     * 点击编辑视频时，获取视频信息
+     */
+    @PostMapping("/getVideoByVideoId")
+    public ResponseVO getVideoByVideoId(@Validated @NotBlank String videoId) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        VideoInfoPost videoInfoPost = videoInfoPostService.getVideoInfoPostByVideoId(videoId);
+        if (!Objects.equals(tokenUserInfoDto.getUserId(), videoInfoPost.getUserId())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+
+        VideoInfoFilePostQuery fileQuery = new VideoInfoFilePostQuery();
+        fileQuery.setUserId(tokenUserInfoDto.getUserId());
+        fileQuery.setVideoId(videoId);
+        fileQuery.setOrderBy("file_index asc");
+        List<VideoInfoFilePost> filePostList = videoInfoFilePostService.findListByParam(fileQuery);
+
+        VideoPostEditInfoVO rspVO = new VideoPostEditInfoVO();
+        rspVO.setVideoInfo(videoInfoPost);
+        rspVO.setVideoInfoFileList(filePostList);
+
+        return getSuccessResponseVO(rspVO);
+    }
+
+    @PostMapping("/saveVideoInteraction")
+    public ResponseVO saveVideoInteraction(@Validated @NotBlank String videoId, String interaction) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        videoInfoPostService.changeVideoInteraction(tokenUserInfoDto.getUserId(), videoId, interaction);
+
+        return getSuccessResponseVO(null);
+    }
+
+    /**
+     * 删除视频
+     */
+    @PostMapping("/deleteVideo")
+    public ResponseVO deleteVideo(@Validated @NotBlank String videoId) {
+
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+        videoInfoPostService.deleteVideoInfo(tokenUserInfoDto.getUserId(), videoId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    @PostMapping("/delComment")
+    public ResponseVO delComment(@Validated @NotNull Integer commentId) {
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+
+        VideoComment videoComment = videoCommentService.getVideoCommentByCommentId(commentId);
+        if (videoComment == null || !Objects.equals(videoComment.getVideoUserId(), tokenUserInfoDto.getUserId())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+
+        videoCommentService.deleteVideoCommentByCommentIdOrPcommentId(commentId);
+
+        return getSuccessResponseVO(null);
+    }
+
+    @PostMapping("/loadDanmu")
+    public ResponseVO loadDanmu(@Validated Integer pageNo, Integer pageSize, String videoId) {
+
+        VideoDanmuQuery query = new VideoDanmuQuery();
+        query.setPageNo(pageNo);
+        /**
+         * 视频发布者ID
+         */
+        query.setVideoUserId(getTokenUserInfoDto().getUserId());
+        query.setPageSize(pageSize);
+        query.setVideoId(videoId);
+        query.setQueryUserInfo(true);
+        query.setQueryVideoInfo(true);
+        query.setOrderBy("post_time desc");
+
+        return getSuccessResponseVO(videoDanmuService.findListByPage(query));
+    }
+
+    @PostMapping("/delDanmu")
+    public ResponseVO delDanmu(@Validated @NotNull Integer danmuId) {
+
+        VideoDanmu videoDanmu = videoDanmuService.getVideoDanmuByDanmuId(danmuId);
+        if (videoDanmu == null) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        String videoId = videoDanmu.getVideoId();
+        VideoInfo videoInfo = videoInfoService.getVideoInfoByVideoId(videoId);
+        if (videoInfo == null || !Objects.equals(videoInfo.getUserId(), getTokenUserInfoDto().getUserId())) {
+            throw new BusinessException(ResponseCodeEnum.CODE_600);
+        }
+        videoDanmuService.deleteVideoDanmuByDanmuId(danmuId);
+
+        return getSuccessResponseVO(null);
+    }
 }
