@@ -25,4 +25,10 @@ public class AppConfig {
 
     @Value("${showFFmpegLog:true}")
     private Boolean showFfmpegLog;
+
+    @Value("${es.host.port:127.0.0.1:9200}")
+    private String esHostPort;
+
+    @Value("${es.index.video.name:easylive_video}")
+    private String esIndexVideoName;
 }
