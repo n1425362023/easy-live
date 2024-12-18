@@ -5,8 +5,10 @@ import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.SearchOrderTypeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
 import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.po.VideoComment;
@@ -45,6 +47,9 @@ public class UserActionServiceImpl implements UserActionService {
 
 	@Resource
 	private VideoCommentMapper<VideoComment, VideoCommentQuery> videoCommentMapper;
+
+	@Resource
+	private EsSearchComponent esSearchComponent;
 
 	/**
 	 * 根据条件查询列表
@@ -202,7 +207,8 @@ public class UserActionServiceImpl implements UserActionService {
 				Integer changeCount = ObjectUtils.isEmpty(dbAction) ? Constants.ONE : -Constants.ONE;
 				videoInfoMapper.updateCountInfo(videoInfo.getVideoId(), userActionType.getField(), changeCount);
 				if (userActionType.equals(UserActionTypeEnum.VIDEO_COLLECT)) {
-					// TODO 如果是收藏，需要更新ES中的收藏数量
+					// 如果是收藏，需要更新ES中的收藏数量
+					esSearchComponent.updateDocCount(videoInfo.getVideoId(), SearchOrderTypeEnum.VIDEO_COLLECT.getField(), changeCount);
 				}
 
 				break;

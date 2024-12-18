@@ -1,18 +1,38 @@
 package com.easylive.entity.component;
 
+import com.alibaba.fastjson.JSON;
 import com.easylive.entity.config.AppConfig;
+import com.easylive.entity.dto.VideoInfoEsDTO;
+import com.easylive.entity.po.VideoInfo;
 import com.easylive.exception.BusinessException;
+import com.easylive.utils.CopyTools;
+import com.easylive.utils.JsonUtil;
+import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
+import org.elasticsearch.action.delete.DeleteRequest;
+import org.elasticsearch.action.get.GetRequest;
+import org.elasticsearch.action.get.GetResponse;
+import org.elasticsearch.action.index.IndexRequest;
+import org.elasticsearch.action.update.UpdateRequest;
 import org.elasticsearch.client.RequestOptions;
 import org.elasticsearch.client.RestHighLevelClient;
 import org.elasticsearch.client.indices.CreateIndexRequest;
 import org.elasticsearch.client.indices.CreateIndexResponse;
 import org.elasticsearch.client.indices.GetIndexRequest;
+import org.elasticsearch.script.Script;
+import org.elasticsearch.script.ScriptType;
 import org.elasticsearch.xcontent.XContentType;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * @Author: yudaxian
@@ -94,7 +114,6 @@ public class EsSearchComponent {
                         },
                         "createTime": {
                           "type": "date",
-                          "format": "yyyy-MM-dd HH:mm:ss",
                           "index": false
                         }
                       }
@@ -108,6 +127,99 @@ public class EsSearchComponent {
         } catch (Exception e) {
             log.error("初始化ES失败", e);
             throw new BusinessException("初始化ES失败");
+        }
+    }
+
+    /**
+     * 保存视频信息到ES
+     * 审核视频调用
+     * @param videoInfo
+     */
+    public void saveDoc(VideoInfo videoInfo) {
+        try {
+            if (docIsExists(videoInfo.getVideoId())) {
+                // 更新
+                updateDoc(videoInfo);
+            } else {
+                // 新增
+                VideoInfoEsDTO dto = CopyTools.copy(videoInfo, VideoInfoEsDTO.class);
+                /**
+                 * 设置播放量默认0
+                 */
+                dto.setCollectCount(0);
+                dto.setDanmuCount(0);
+                dto.setPlayCount(0);
+
+                /**
+                 * 请求的索引名（表格）
+                 */
+                IndexRequest request = new IndexRequest(appConfig.getEsIndexVideoName());
+                /**
+                 * 每个文档都有一个唯一ID
+                 * 讲保存的数据转换成JSON
+                 */
+                request.id(videoInfo.getVideoId())
+                        .source(JsonUtil.convertObjToStr(dto), XContentType.JSON);
+                restHighLevelClient.index(request, RequestOptions.DEFAULT);
+            }
+        } catch (Exception e) {
+            log.error("保存视频信息到ES失败", e);
+            throw new BusinessException("保存视频信息到ES失败");
+        }
+    }
+
+    private boolean docIsExists(String id) throws IOException {
+        GetRequest getRequest = new GetRequest(appConfig.getEsIndexVideoName(), id);
+        GetResponse response = restHighLevelClient.get(getRequest, RequestOptions.DEFAULT);
+        return response.isExists();
+    }
+
+    private void updateDoc(VideoInfo videoInfo) {
+        try {
+            videoInfo.setCreateTime(null);
+            videoInfo.setLastUpdateTime(null);
+
+            Map<String, Object> dataMap = new HashMap<>();
+            Field[] fields = videoInfo.getClass().getDeclaredFields();
+            for (Field field : fields) {
+                String methodName = "get" + StringTools.upperCaseFirstLetter(field.getName());
+                Method method = videoInfo.getClass().getMethod(methodName);
+                Object value = method.invoke(videoInfo);
+                if (value != null && value instanceof String && !StringTools.isEmpty(value.toString()) || value != null && !(value instanceof String)) {
+                    dataMap.put(field.getName(), value);
+                }
+            }
+            if (dataMap.isEmpty()) {
+                return;
+            }
+            UpdateRequest updateRequest = new UpdateRequest(appConfig.getEsIndexVideoName(), videoInfo.getVideoId());
+            updateRequest.doc(dataMap);
+            restHighLevelClient.update(updateRequest, RequestOptions.DEFAULT);
+        } catch (Exception e) {
+            log.error("更新视频信息到ES失败", e);
+            throw new BusinessException("更新视频信息到ES失败");
+        }
+    }
+
+    public void updateDocCount(String videoId, String fieldName, Integer count) {
+        try {
+            UpdateRequest updateRequest = new UpdateRequest(appConfig.getEsIndexVideoName(), videoId);
+            Script script = new Script(ScriptType.INLINE, "painless", "ctx._source." + fieldName + " += params.count", Collections.singletonMap("count", count));
+            updateRequest.script(script);
+            restHighLevelClient.update(updateRequest, RequestOptions.DEFAULT);
+        } catch (Exception e) {
+            log.error("更新数量到ES失败", e);
+            throw new BusinessException("更新数量到ES失败");
+        }
+    }
+
+    public void deleteDoc(String videoId) {
+        DeleteRequest deleteRequest = new DeleteRequest(appConfig.getEsIndexVideoName(), videoId);
+        try {
+            restHighLevelClient.delete(deleteRequest, RequestOptions.DEFAULT);
+        } catch (IOException e) {
+            log.error("删除ES的视频失败", e);
+            throw new BusinessException("删除ES的视频失败");
         }
     }
 }

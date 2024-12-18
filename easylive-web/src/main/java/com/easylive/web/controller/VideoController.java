@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -146,6 +147,14 @@ public class VideoController extends ABaseController {
          * 如果没有心跳了，通过监听 redis 失效的 key 来减数量
          */
         return getSuccessResponseVO(redisComponent.reportVideoPlayOnline(reqVO.getFileId(), reqVO.getDeviceId()));
+    }
+
+    @PostMapping("/search")
+    public ResponseVO search(@Validated Integer pageNo, Integer orderType, @NotBlank String keyword) {
+
+
+
+        return getSuccessResponseVO(null);
     }
 
 }

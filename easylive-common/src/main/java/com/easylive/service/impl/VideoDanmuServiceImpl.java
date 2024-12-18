@@ -4,8 +4,10 @@ import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.enums.SearchOrderTypeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.query.VideoInfoQuery;
@@ -36,6 +38,9 @@ public class VideoDanmuServiceImpl implements VideoDanmuService {
 
 	@Resource
 	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
+
+	@Resource
+	private EsSearchComponent esSearchComponent;
 
 	/**
 	 * 根据条件查询列表
@@ -160,6 +165,7 @@ public class VideoDanmuServiceImpl implements VideoDanmuService {
 		 * 用数据库的乐观锁做，就不会出现这个问题
 		 */
 		videoInfoMapper.updateCountInfo(videoDanmu.getVideoId(), UserActionTypeEnum.VIDEO_DANMU.getField(), Constants.ONE);
-		// TODO 更新ES，弹幕数量
+		// 更新ES，弹幕数量
+		esSearchComponent.updateDocCount(videoDanmu.getVideoId(), SearchOrderTypeEnum.VIDEO_DANMU.getField(), Constants.ONE);
 	}
 }

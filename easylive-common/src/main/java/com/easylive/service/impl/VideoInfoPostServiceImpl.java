@@ -9,6 +9,8 @@ import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.annotation.Resource;
+
+import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.constants.Constants;
@@ -70,6 +72,9 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 
 	@Resource
 	private VideoCommentMapper<VideoComment, VideoCommentQuery> videoCommentMapper;
+
+	@Resource
+	private EsSearchComponent esSearchComponent;
 
 	/**
 	 * 根据条件查询列表
@@ -575,8 +580,8 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 		 */
 		redisComponent.clearDeleteFileList(videoId);
 
-		// TODO 审核通过后保存信息到ES里头，其实也可以用定时任务查询，因为有create_time和update_time字段，可以根据这两个字段来判断是否需要更新ES
-
+		// 审核通过后保存信息到ES里头，其实也可以用定时任务查询，因为有create_time和update_time字段，可以根据这两个字段来判断是否需要更新ES
+		esSearchComponent.saveDoc(videoInfo);
 	}
 
 	@Override
@@ -619,8 +624,8 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 			userInfoMapper.updateCoinCountInfo(userId, -sysSetting.getPostVideoCoinCount());
 		}
 
-		// TODO 删除ES中的记录
-
+		// 删除ES中的记录
+		esSearchComponent.deleteDoc(videoId);
 		/**
 		 * 用线程池异步删除文件
 		 */
