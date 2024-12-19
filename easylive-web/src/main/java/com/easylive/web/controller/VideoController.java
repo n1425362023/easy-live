@@ -1,10 +1,9 @@
 package com.easylive.web.controller;
 
+import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.dto.TokenUserInfoDto;
-import com.easylive.entity.enums.ResponseCodeEnum;
-import com.easylive.entity.enums.UserActionTypeEnum;
-import com.easylive.entity.enums.VideoRecommendTypeEnum;
+import com.easylive.entity.enums.*;
 import com.easylive.entity.po.UserAction;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoFile;
@@ -51,6 +50,9 @@ public class VideoController extends ABaseController {
 
     @Resource
     private RedisComponent redisComponent;
+
+    @Resource
+    private EsSearchComponent esSearchComponent;
 
     /**
      * 加载推荐视频
@@ -151,10 +153,17 @@ public class VideoController extends ABaseController {
 
     @PostMapping("/search")
     public ResponseVO search(@Validated Integer pageNo, Integer orderType, @NotBlank String keyword) {
+        // TODO 记录热词
+        // pageSize 不要从页面传，不然别人可能传个很大的
+        return getSuccessResponseVO(esSearchComponent.search(true, keyword, orderType, pageNo, PageSize.SIZE20.getSize()));
+    }
 
-
-
-        return getSuccessResponseVO(null);
+    @PostMapping("/getVideoRecommend")
+    public ResponseVO getVideoRecommend(@Validated @NotBlank String keyword, @NotBlank String videoId) {
+        List<VideoInfo> videoInfoList = esSearchComponent.search(true, keyword, SearchOrderTypeEnum.VIDEO_PLAY.getType(), null, PageSize.SIZE20.getSize()).getList();
+        // 过滤掉自己
+        videoInfoList = videoInfoList.stream().filter(videoInfo -> !videoInfo.getVideoId().equals(videoId)).toList();
+        return getSuccessResponseVO(videoInfoList);
     }
 
 }

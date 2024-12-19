@@ -1,10 +1,16 @@
 package com.easylive.entity.component;
 
-import com.alibaba.fastjson.JSON;
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.dto.VideoInfoEsDTO;
+import com.easylive.entity.enums.PageSize;
+import com.easylive.entity.enums.SearchOrderTypeEnum;
+import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.SimplePage;
+import com.easylive.entity.query.UserInfoQuery;
+import com.easylive.entity.vo.PaginationResultVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.UserInfoMapper;
 import com.easylive.utils.CopyTools;
 import com.easylive.utils.JsonUtil;
 import com.easylive.utils.StringTools;
@@ -13,26 +19,32 @@ import org.elasticsearch.action.delete.DeleteRequest;
 import org.elasticsearch.action.get.GetRequest;
 import org.elasticsearch.action.get.GetResponse;
 import org.elasticsearch.action.index.IndexRequest;
+import org.elasticsearch.action.search.SearchRequest;
+import org.elasticsearch.action.search.SearchResponse;
 import org.elasticsearch.action.update.UpdateRequest;
 import org.elasticsearch.client.RequestOptions;
 import org.elasticsearch.client.RestHighLevelClient;
 import org.elasticsearch.client.indices.CreateIndexRequest;
 import org.elasticsearch.client.indices.CreateIndexResponse;
 import org.elasticsearch.client.indices.GetIndexRequest;
+import org.elasticsearch.index.query.QueryBuilders;
 import org.elasticsearch.script.Script;
 import org.elasticsearch.script.ScriptType;
+import org.elasticsearch.search.SearchHit;
+import org.elasticsearch.search.SearchHits;
+import org.elasticsearch.search.builder.SearchSourceBuilder;
+import org.elasticsearch.search.fetch.subphase.highlight.HighlightBuilder;
+import org.elasticsearch.search.sort.SortOrder;
 import org.elasticsearch.xcontent.XContentType;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * @Author: yudaxian
@@ -47,6 +59,9 @@ public class EsSearchComponent {
 
     @Resource
     private RestHighLevelClient restHighLevelClient;
+
+    @Resource
+    private UserInfoMapper<UserInfo, UserInfoQuery> userInfoMapper;
 
     private Boolean isExistsIndex() throws IOException {
         GetIndexRequest getIndexRequest = new GetIndexRequest(appConfig.getEsIndexVideoName());
@@ -220,6 +235,73 @@ public class EsSearchComponent {
         } catch (IOException e) {
             log.error("删除ES的视频失败", e);
             throw new BusinessException("删除ES的视频失败");
+        }
+    }
+
+    public PaginationResultVO<VideoInfo> search(Boolean highLight, String keyword, Integer orderType, Integer pageNo, Integer pageSize) {
+
+        try {
+            SearchOrderTypeEnum orderTypeEnum = SearchOrderTypeEnum.getType(orderType);
+
+            SearchSourceBuilder searchSourceBuilder = new SearchSourceBuilder();
+            searchSourceBuilder.query(QueryBuilders.multiMatchQuery(keyword, "videoName", "tags"));
+
+            // 高亮
+            if (highLight) {
+                HighlightBuilder highlightBuilder = new HighlightBuilder();
+                highlightBuilder.field("videoName");
+                highlightBuilder.preTags("<span class='highlight'>");
+                highlightBuilder.postTags("</span>");
+                searchSourceBuilder.highlighter(highlightBuilder);
+            }
+            // 排序
+            searchSourceBuilder.sort("_score", SortOrder.ASC);
+            if (orderType != null) {
+                searchSourceBuilder.sort(orderTypeEnum.getField(), SortOrder.DESC);
+            }
+
+            pageNo = pageNo == null ? 1 : pageNo;
+            pageSize = pageSize == null ? PageSize.SIZE20.getSize() : pageSize;
+
+            // 分页
+            searchSourceBuilder.size(pageSize);
+            searchSourceBuilder.from((pageNo - 1) * pageSize);
+
+            // 执行搜索
+            SearchRequest searchRequest = new SearchRequest(appConfig.getEsIndexVideoName());
+            searchRequest.source(searchSourceBuilder);
+
+            SearchResponse searchResponse = restHighLevelClient.search(searchRequest, RequestOptions.DEFAULT);
+            // 解析结果
+            SearchHits hits = searchResponse.getHits();
+            Integer total = (int) hits.getTotalHits().value;
+
+            List<VideoInfo> videoInfoList = new ArrayList<>();
+            List<String> userIdList = new ArrayList<>();
+
+            for (SearchHit hit : hits.getHits()) {
+                VideoInfo videoInfo = JsonUtil.convertStrToObj(hit.getSourceAsString(), VideoInfo.class);
+                if (hit.getHighlightFields().get("videoName") != null) {
+                    videoInfo.setVideoName(hit.getHighlightFields().get("videoName").getFragments()[0].string());
+                }
+                videoInfoList.add(videoInfo);
+                userIdList.add(videoInfo.getUserId());
+            }
+
+            UserInfoQuery userInfoQuery = new UserInfoQuery();
+            userInfoQuery.setUserIdList(userIdList);
+            List<UserInfo> userInfoList = userInfoMapper.selectList(userInfoQuery);
+            Map<String, UserInfo> userInfoMap = userInfoList.stream().collect(Collectors.toMap(UserInfo::getUserId, Function.identity(), (data1, data2) -> data2));
+            videoInfoList.forEach(item -> {
+                item.setNickName(userInfoMap.get(item.getUserId()).getNickName());
+            });
+
+            SimplePage page = new SimplePage(pageNo, total, pageSize);
+            PaginationResultVO<VideoInfo> resultVO = new PaginationResultVO<>(total, pageSize, pageNo, page.getPageTotal(), videoInfoList);
+            return resultVO;
+        } catch (Exception e) {
+            log.error("搜索ES失败", e);
+            throw new BusinessException("搜索ES失败");
         }
     }
 }

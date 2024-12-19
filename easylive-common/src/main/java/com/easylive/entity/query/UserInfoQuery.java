@@ -1,6 +1,8 @@
 package com.easylive.entity.query;
 
 
+import java.util.List;
+
 /**
  * 用户信息表参数
  */
@@ -120,6 +122,15 @@ public class UserInfoQuery extends BaseParam {
 	 */
 	private Integer theme;
 
+	private List<String> userIdList;
+
+	public List<String> getUserIdList() {
+		return userIdList;
+	}
+
+	public void setUserIdList(List<String> userIdList) {
+		this.userIdList = userIdList;
+	}
 
 	public void setUserId(String userId){
 		this.userId = userId;
