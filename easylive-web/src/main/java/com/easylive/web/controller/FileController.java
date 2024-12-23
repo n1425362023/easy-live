@@ -6,6 +6,7 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.dto.UploadingFileDto;
+import com.easylive.entity.dto.VideoPlayInfoDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.UserActionTypeEnum;
@@ -212,11 +213,17 @@ public class FileController extends ABaseController {
         String filePath = videoInfoFile.getFilePath();
         readFile(response, filePath + "/" + Constants.M3U8_NAME);
 
-        String videoId = videoInfoFile.getVideoId();
-        VideoInfo videoInfo = new VideoInfo();
-        videoInfo.setLastPlayTime(new Date());
-        videoInfoMapper.updateByVideoId(videoInfo, videoId);
-        videoInfoMapper.updateCountInfo(videoId, UserActionTypeEnum.VIDEO_PLAY.getField(), Constants.ONE);
+        // 在播放的时候，组装 dto 对象，同时记录是谁看了视频，方便查看历史记录
+        VideoPlayInfoDTO videoPlayInfoDTO = new VideoPlayInfoDTO(videoInfoFile.getVideoId(), null, videoInfoFile.getFileIndex());
+        TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoFromCookie();
+
+        // 记录用户的行为
+        if (!ObjectUtils.isEmpty(tokenUserInfoDto)) {
+            videoPlayInfoDTO.setUserId(tokenUserInfoDto.getUserId());
+        }
+
+        // 存放到消息队列中
+        redisComponent.addVideoPlay(videoPlayInfoDTO);
     }
 
     /**

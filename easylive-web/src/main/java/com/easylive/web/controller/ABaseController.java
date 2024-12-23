@@ -127,4 +127,19 @@ public class ABaseController {
             }
         }
     }
+
+    protected TokenUserInfoDto getTokenUserInfoFromCookie() {
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        Cookie[] cookies = request.getCookies();
+        if (ObjectUtils.isEmpty(cookies)) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (cookie.getName().equals(Constants.COOKIE_TOKEN_WEB)) {
+                String token = cookie.getValue();
+                return redisComponent.getTokenUserInfoDto(token);
+            }
+        }
+        return null;
+    }
 }

@@ -664,4 +664,13 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 			}
 		});
 	}
+
+	/**
+	 * 增加播放量
+	 * @param videoId
+	 */
+	@Override
+	public void addReadCount(String videoId) {
+		videoInfoMapper.updateCountInfo(videoId, UserActionTypeEnum.VIDEO_PLAY.getField(), Constants.ONE);
+	}
 }

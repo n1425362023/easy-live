@@ -19,6 +19,10 @@ public class Constants {
 
     public static final String REDIS_KEY_SYS_SETTING = REDIS_KEY_PREFIX + "sysSetting:";
 
+    public static final String REDIS_KEY_SEARCH_KEYWORD_COUNT = REDIS_KEY_PREFIX + "video:search:";
+
+    public static final String REDIS_KEY_VIDEO_PLAY_COUNT = REDIS_KEY_PREFIX + "video:playcount:";
+
     /**
      * redis 删除消息队列key
      */
@@ -28,6 +32,8 @@ public class Constants {
      * redis 添加文件队列key，永不过期
      */
     public static final String REDIS_KEY_FILE_ADD = REDIS_KEY_PREFIX + "queue:transfer:";
+
+    public static final String REDIS_KEY_QUEUE_PLAY = REDIS_KEY_PREFIX + "queue:video:play:";
 
     public static final String FILE_FOLDER = "/file/";
 
@@ -77,6 +83,8 @@ public class Constants {
     public static final Long REDIS_KEY_EXPIRES_ONE_DAY = 1000 * 60 * 60 * 24L;
 
     public static final Integer TIME_SECONDS_ONE_DAY = 60 * 60 * 24;
+
+    public static final Integer TIME_HOUR_24 = 24;
 
 
     // ----------------------------初始硬币

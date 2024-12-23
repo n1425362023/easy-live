@@ -181,6 +181,16 @@ public class VideoInfoQuery extends BaseParam {
 	 */
 	private List<String> filterVideoIds;
 
+	private Integer lastPlayHour;
+
+	public Integer getLastPlayHour() {
+		return lastPlayHour;
+	}
+
+	public void setLastPlayHour(Integer lastPlayHour) {
+		this.lastPlayHour = lastPlayHour;
+	}
+
 	public List<String> getVideoIds() {
 		return videoIds;
 	}

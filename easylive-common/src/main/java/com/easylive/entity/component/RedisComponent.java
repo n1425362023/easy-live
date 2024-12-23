@@ -5,6 +5,7 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.dto.UploadingFileDto;
+import com.easylive.entity.dto.VideoPlayInfoDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.po.CategoryInfo;
 import com.easylive.entity.po.VideoInfoFilePost;
@@ -206,5 +207,27 @@ public class RedisComponent {
      */
     public void decreaseVideoPlayOnlineCount(String key) {
         redisUtils.decrement(key);
+    }
+
+    public void addKeywordCount(String keyword) {
+        redisUtils.zaddCount(Constants.REDIS_KEY_SEARCH_KEYWORD_COUNT, keyword);
+    }
+
+    public List<String> getKeyWordTop(Integer top) {
+        return redisUtils.getZSetList(Constants.REDIS_KEY_SEARCH_KEYWORD_COUNT, top - 1);
+    }
+
+    public void addVideoPlay(VideoPlayInfoDTO videoPlayInfoDTO) {
+        redisUtils.lpush(Constants.REDIS_KEY_QUEUE_PLAY, videoPlayInfoDTO, null);
+    }
+
+    public VideoPlayInfoDTO getVideoPlayInfo() {
+        return (VideoPlayInfoDTO) redisUtils.rpop(Constants.REDIS_KEY_QUEUE_PLAY);
+    }
+
+    public void recordVideoPlayCount(String videoId) {
+        // 按天的计数器
+        String date = DateUtil.format(new Date(), DateTimePatternEnum.YYYY_MM_DD.getPattern());
+        redisUtils.incrementex(Constants.REDIS_KEY_VIDEO_PLAY_COUNT + date + ":" + videoId, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 2);
     }
 }

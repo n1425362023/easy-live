@@ -81,4 +81,6 @@ public interface VideoInfoPostService {
     void deleteVideoInfo(String userId, String videoId);
 
 	void changeVideoInteraction(String userId, String videoId, String interaction);
+
+	void addReadCount(String videoId);
 }

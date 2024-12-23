@@ -2,6 +2,7 @@ package com.easylive.web.controller;
 
 import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.component.RedisComponent;
+import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
 import com.easylive.entity.po.UserAction;
@@ -153,7 +154,8 @@ public class VideoController extends ABaseController {
 
     @PostMapping("/search")
     public ResponseVO search(@Validated Integer pageNo, Integer orderType, @NotBlank String keyword) {
-        // TODO 记录热词
+        // 记录热词
+        redisComponent.addKeywordCount(keyword);
         // pageSize 不要从页面传，不然别人可能传个很大的
         return getSuccessResponseVO(esSearchComponent.search(true, keyword, orderType, pageNo, PageSize.SIZE20.getSize()));
     }
@@ -164,6 +166,24 @@ public class VideoController extends ABaseController {
         // 过滤掉自己
         videoInfoList = videoInfoList.stream().filter(videoInfo -> !videoInfo.getVideoId().equals(videoId)).toList();
         return getSuccessResponseVO(videoInfoList);
+    }
+
+    @PostMapping("/getSearchKeywordTop")
+    public ResponseVO getSearchKeywordTop() {
+        return getSuccessResponseVO(redisComponent.getKeyWordTop(Constants.LENGTH_10));
+    }
+
+    @PostMapping("/loadHotVideoList")
+    public ResponseVO loadHotVideoList(@Validated Integer pageNo) {
+
+        VideoInfoQuery videoInfoQuery = new VideoInfoQuery();
+        videoInfoQuery.setPageNo(pageNo);
+        videoInfoQuery.setQueryUserInfo(true);
+        videoInfoQuery.setOrderBy("v.play_count desc");
+        videoInfoQuery.setLastPlayHour(Constants.TIME_HOUR_24);
+        PaginationResultVO<VideoInfo> page = videoInfoService.findListByPage(videoInfoQuery);
+
+        return getSuccessResponseVO(page);
     }
 
 }

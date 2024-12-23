@@ -1,11 +1,16 @@
 package com.easylive.web.task;
 
+import com.easylive.entity.component.EsSearchComponent;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.VideoPlayInfoDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
+import com.easylive.entity.enums.SearchOrderTypeEnum;
 import com.easylive.entity.po.VideoInfoFilePost;
 import com.easylive.service.VideoInfoPostService;
+import com.easylive.service.VideoInfoService;
 import com.easylive.utils.DateUtil;
+import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ObjectUtils;
@@ -31,6 +36,9 @@ public class ExecuteQueueTask {
 
     @Resource
     private VideoInfoPostService videoInfoPostService;
+
+    @Resource
+    private EsSearchComponent esSearchComponent;
 
     /**
      * postConstruct 表示启动项目后就执行该方法
@@ -62,4 +70,35 @@ public class ExecuteQueueTask {
         });
     }
 
+    /**
+     * 点击播放视频后，需要做一些处理，例如更新播放次数，更新最后播放时间等等
+     */
+    @PostConstruct
+    public void consumeVideoPlayQueue() {
+        executorService.execute(() -> {
+            while (true) {
+                try {
+                    VideoPlayInfoDTO videoPlayInfo = redisComponent.getVideoPlayInfo();
+                    if (ObjectUtils.isEmpty(videoPlayInfo)) {
+                        /**
+                         * 线程休眠5秒，防止无限循环
+                         */
+                        Thread.sleep(5000);
+                        continue;
+                    }
+                    videoInfoPostService.addReadCount(videoPlayInfo.getVideoId());
+                    if (!StringTools.isEmpty(videoPlayInfo.getUserId())) {
+                        // TODO 增加用户历史记录
+                    }
+                    // 按天记录视频播放量，后台管理使用
+                    redisComponent.recordVideoPlayCount(videoPlayInfo.getVideoId());
+                    // 更新ES播放数量
+                    esSearchComponent.updateDocCount(videoPlayInfo.getVideoId(), SearchOrderTypeEnum.VIDEO_PLAY.getField(), Constants.ONE);
+                } catch (Exception e) {
+                    log.error("获取视频播放队列异常");
+                    e.printStackTrace();
+                }
+            }
+        });
+    }
 }
