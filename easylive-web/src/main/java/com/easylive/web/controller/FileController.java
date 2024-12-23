@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.constants.Constants;
@@ -101,6 +102,7 @@ public class FileController extends ABaseController {
      * @return
      */
     @PostMapping("/preUploadVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO preUploadVideo(@Validated WebFilePreUploadVideoReqVO reqVO) {
         // 拿到用户登录ID，生成DTO，存入Redis中，返回唯一ID，uploadId
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -117,6 +119,7 @@ public class FileController extends ABaseController {
      * @return
      */
     @PostMapping("/uploadVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO uploadVideo(@Validated WebFileUploadVideoReqVO reqVO) throws IOException {
         /**
          * 1. 取出fileDto
@@ -156,6 +159,7 @@ public class FileController extends ABaseController {
     }
 
     @PostMapping("/delUploadVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO delUploadVideo(@Validated WebFileDelUploadVideoReqVO reqVO) throws IOException {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -181,6 +185,7 @@ public class FileController extends ABaseController {
     }
 
     @PostMapping("/uploadImage")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO uploadImage(@Validated WebFileUploadImageReqVO reqVO) throws IOException {
         String day = DateUtil.format(new Date(), DateTimePatternEnum.YYYYMMDD.getPattern());
 

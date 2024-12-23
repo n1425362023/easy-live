@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
 import com.easylive.entity.po.*;
@@ -64,6 +65,7 @@ public class UHomeSeriesController extends ABaseController {
      * @return
      */
     @PostMapping("/saveVideoSeries")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO saveVideoSeries(@Validated WebUHomeSaveVideoSeriesReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -136,6 +138,7 @@ public class UHomeSeriesController extends ABaseController {
      * 保存视频合集信息
      */
     @PostMapping("/saveSeriesVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO saveSeriesVideo(@Validated @NotBlank String videoIds, @NotNull Integer seriesId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -148,6 +151,7 @@ public class UHomeSeriesController extends ABaseController {
      * 删除集合里的视频
      */
     @PostMapping("/delSeriesVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO delSeriesVideo(@Validated @NotNull Integer seriesId, @NotBlank String videoId) {
 
         UserVideoSeries videoSeriesBySeriesId = userVideoSeriesService.getUserVideoSeriesBySeriesId(seriesId);
@@ -171,6 +175,7 @@ public class UHomeSeriesController extends ABaseController {
      * 删除合集
      */
     @PostMapping("/delVideoSeries")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO delVideoSeries(@Validated @NotNull Integer seriesId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -187,6 +192,7 @@ public class UHomeSeriesController extends ABaseController {
      * @return
      */
     @PostMapping("/changeVideoSeriesSort")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO changeVideoSeriesSort(@Validated @NotBlank String seriesIds) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();

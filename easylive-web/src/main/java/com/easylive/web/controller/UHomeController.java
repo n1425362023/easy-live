@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
@@ -56,6 +57,7 @@ public class UHomeController extends ABaseController {
     private UserActionService userActionService;
 
     @PostMapping("/getUserInfo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO getUserInfo(@Validated @NotBlank String userId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -73,6 +75,7 @@ public class UHomeController extends ABaseController {
      * @return
      */
     @PostMapping("/updateUserInfo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO updateUserInfo(@Validated WebUHomeUpdateUserInfoReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -86,6 +89,7 @@ public class UHomeController extends ABaseController {
     }
 
     @PostMapping("/saveTheme")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO saveTheme(@Validated @NotNull @Min(1) @Max(10) Integer theme) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -104,6 +108,7 @@ public class UHomeController extends ABaseController {
      * @return
      */
     @PostMapping("/focus")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO focus(@Validated @NotBlank String focusUserId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -121,6 +126,7 @@ public class UHomeController extends ABaseController {
      * @return
      */
     @PostMapping("/cancelFocus")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO cancelFocus(@Validated @NotBlank String focusUserId) {
 
         userFocusService.cancelFocusUser(getTokenUserInfoDto().getUserId(), focusUserId);

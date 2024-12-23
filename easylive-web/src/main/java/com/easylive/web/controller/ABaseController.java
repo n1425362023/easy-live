@@ -5,7 +5,7 @@ import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
-import com.easylive.utils.StringTools;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.ObjectUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -15,7 +15,7 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-
+@Slf4j
 public class ABaseController {
 
     protected static final String STATUC_SUCCESS = "success";
@@ -104,9 +104,14 @@ public class ABaseController {
      * @return
      */
     protected TokenUserInfoDto getTokenUserInfoDto() {
-        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
-        String token = request.getHeader(Constants.COOKIE_TOKEN_WEB);
-        return redisComponent.getTokenUserInfoDto(token);
+        try {
+            HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+            String token = request.getHeader(Constants.COOKIE_TOKEN_WEB);
+            return redisComponent.getTokenUserInfoDto(token);
+        } catch (Exception e) {
+            log.error(e.getMessage(), e);
+            return null;
+        }
     }
 
     protected void cleanToken(HttpServletResponse response) {

@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.po.VideoDanmu;
@@ -40,6 +41,7 @@ public class VideoDanmuController extends ABaseController {
      * 发弹幕
      */
     @PostMapping("/postDanmu")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO postDanmu(@Validated WebVideoDanmuPostDanmuReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();

@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.VideoStatusEnum;
@@ -67,6 +68,7 @@ public class UcenterViodePostController extends ABaseController {
      * @return
      */
     @PostMapping("/postVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO postVideo(@Validated WebUcenterPostVideoReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -155,6 +157,7 @@ public class UcenterViodePostController extends ABaseController {
      * 点击编辑视频时，获取视频信息
      */
     @PostMapping("/getVideoByVideoId")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO getVideoByVideoId(@Validated @NotBlank String videoId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -177,6 +180,7 @@ public class UcenterViodePostController extends ABaseController {
     }
 
     @PostMapping("/saveVideoInteraction")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO saveVideoInteraction(@Validated @NotBlank String videoId, String interaction) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -189,6 +193,7 @@ public class UcenterViodePostController extends ABaseController {
      * 删除视频
      */
     @PostMapping("/deleteVideo")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO deleteVideo(@Validated @NotBlank String videoId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -198,6 +203,7 @@ public class UcenterViodePostController extends ABaseController {
     }
 
     @PostMapping("/delComment")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO delComment(@Validated @NotNull Integer commentId) {
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
 
@@ -230,6 +236,7 @@ public class UcenterViodePostController extends ABaseController {
     }
 
     @PostMapping("/delDanmu")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO delDanmu(@Validated @NotNull Integer danmuId) {
 
         VideoDanmu videoDanmu = videoDanmuService.getVideoDanmuByDanmuId(danmuId);

@@ -1,5 +1,6 @@
 package com.easylive.web.controller;
 
+import com.easylive.annotation.GlobalInterceptor;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
@@ -51,6 +52,7 @@ public class VideoCommentController extends ABaseController {
     private UserActionService userActionService;
 
     @PostMapping("/postComment")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO postComment(@Validated WebVideoCommentPostCommentReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -115,6 +117,7 @@ public class VideoCommentController extends ABaseController {
      * @return
      */
     @PostMapping("/topComment")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO topComment(@Validated @NotNull Integer commentId) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
@@ -141,6 +144,7 @@ public class VideoCommentController extends ABaseController {
      * @return
      */
     @PostMapping("/cancelTopComment")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO cancelTopComment(@Validated @NotNull Integer commentId) {
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
         VideoComment videoComment = videoCommentService.getVideoCommentByCommentId(commentId);
@@ -165,6 +169,7 @@ public class VideoCommentController extends ABaseController {
      * @return
      */
     @PostMapping("/userDelComment")
+    @GlobalInterceptor(checkLogin = true)
     public ResponseVO userDelComment(@Validated @NotNull Integer commentId) {
         /**
          * 自己只能删除自己的评论
