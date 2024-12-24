@@ -1,6 +1,6 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.po.VideoDanmu;

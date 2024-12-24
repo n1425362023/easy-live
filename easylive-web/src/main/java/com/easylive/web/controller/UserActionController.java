@@ -1,6 +1,8 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.annotation.RecordUserMessage;
+import com.easylive.entity.enums.MessageTypeEnum;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.po.UserAction;
 import com.easylive.entity.request.useraction.WebUserActionDoActionReqVO;
 import com.easylive.entity.vo.ResponseVO;
@@ -29,6 +31,7 @@ public class UserActionController extends ABaseController {
 
     @PostMapping("/doAction")
     @GlobalInterceptor(checkLogin = true)
+    @RecordUserMessage(messageType = MessageTypeEnum.LIKE)
     public ResponseVO doAction(@Validated WebUserActionDoActionReqVO reqVO) {
 
 

@@ -3,7 +3,7 @@ package com.easylive.web.controller;
 import java.awt.*;
 import java.io.IOException;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;

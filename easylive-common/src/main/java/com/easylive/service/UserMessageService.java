@@ -2,6 +2,7 @@ package com.easylive.service;
 
 import java.util.List;
 
+import com.easylive.entity.enums.MessageTypeEnum;
 import com.easylive.entity.query.UserMessageQuery;
 import com.easylive.entity.po.UserMessage;
 import com.easylive.entity.vo.PaginationResultVO;
@@ -68,5 +69,15 @@ public interface UserMessageService {
 	 * 根据MessageId删除
 	 */
 	Integer deleteUserMessageByMessageId(Integer messageId);
+
+	/**
+	 *
+	 * @param videoId
+	 * @param userId 当前发送消息的人
+	 * @param messageTypeEnum
+	 * @param content 消息内容 不一定用到
+	 * @param replyCommentId 回复评论ID
+	 */
+	void saveUserMessage(String videoId, String userId, MessageTypeEnum messageTypeEnum, String content, Integer replyCommentId);
 
 }

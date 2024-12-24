@@ -1,6 +1,6 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.constants.Constants;
@@ -10,12 +10,10 @@ import com.easylive.entity.dto.UploadingFileDto;
 import com.easylive.entity.dto.VideoPlayInfoDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
-import com.easylive.entity.enums.UserActionTypeEnum;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoFile;
 import com.easylive.entity.query.VideoInfoQuery;
 import com.easylive.entity.request.category.AdminGetSourceReqVO;
-import com.easylive.entity.request.category.AdminUploadImageReqVO;
 import com.easylive.entity.request.file.WebFileDelUploadVideoReqVO;
 import com.easylive.entity.request.file.WebFilePreUploadVideoReqVO;
 import com.easylive.entity.request.file.WebFileUploadImageReqVO;
@@ -24,7 +22,6 @@ import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
 import com.easylive.mappers.VideoInfoMapper;
 import com.easylive.service.VideoInfoFileService;
-import com.easylive.service.VideoInfoService;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.FFmpegUtils;
 import com.easylive.utils.StringTools;

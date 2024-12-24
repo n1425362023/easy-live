@@ -1,6 +1,8 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.annotation.RecordUserMessage;
+import com.easylive.entity.enums.MessageTypeEnum;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
@@ -28,7 +30,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
-import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +54,7 @@ public class VideoCommentController extends ABaseController {
 
     @PostMapping("/postComment")
     @GlobalInterceptor(checkLogin = true)
+    @RecordUserMessage(messageType = MessageTypeEnum.COMMENT)
     public ResponseVO postComment(@Validated WebVideoCommentPostCommentReqVO reqVO) {
 
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();

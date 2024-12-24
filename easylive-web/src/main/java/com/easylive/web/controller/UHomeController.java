@@ -1,7 +1,6 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
-import com.easylive.entity.constants.Constants;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
 import com.easylive.entity.po.UserAction;
@@ -32,7 +31,6 @@ import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 

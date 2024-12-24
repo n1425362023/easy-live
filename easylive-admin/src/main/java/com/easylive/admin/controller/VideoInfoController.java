@@ -1,5 +1,7 @@
 package com.easylive.admin.controller;
 
+import com.easylive.annotation.RecordUserMessage;
+import com.easylive.entity.enums.MessageTypeEnum;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.query.VideoInfoPostQuery;
@@ -62,6 +64,7 @@ public class VideoInfoController extends ABaseController {
     }
 
     @PostMapping("/auditVideo")
+    @RecordUserMessage(messageType = MessageTypeEnum.SYS)
     public ResponseVO auditVideo(@Validated AdminVideoInfoAuditVideoReqVO reqVO) {
         videoInfoPostService.auditVideo(reqVO.getVideoId(), reqVO.getStatus(), reqVO.getReason());
         return getSuccessResponseVO(null);

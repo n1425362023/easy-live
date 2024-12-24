@@ -1,16 +1,28 @@
 package com.easylive.service.impl;
 
+import java.util.Date;
 import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.dto.UserMessageExtendDTO;
+import com.easylive.entity.enums.MessageReadTypeEnum;
+import com.easylive.entity.enums.MessageTypeEnum;
+import com.easylive.entity.po.VideoComment;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.po.VideoInfoPost;
+import com.easylive.entity.query.*;
+import com.easylive.mappers.VideoCommentMapper;
+import com.easylive.mappers.VideoInfoMapper;
+import com.easylive.mappers.VideoInfoPostMapper;
+import com.easylive.utils.JsonUtil;
+import org.apache.commons.lang3.ArrayUtils;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
-import com.easylive.entity.query.UserMessageQuery;
 import com.easylive.entity.po.UserMessage;
 import com.easylive.entity.vo.PaginationResultVO;
-import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserMessageMapper;
 import com.easylive.service.UserMessageService;
 import com.easylive.utils.StringTools;
@@ -24,6 +36,15 @@ public class UserMessageServiceImpl implements UserMessageService {
 
 	@Resource
 	private UserMessageMapper<UserMessage, UserMessageQuery> userMessageMapper;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
+
+	@Resource
+	private VideoCommentMapper<VideoComment, VideoCommentQuery> videoCommentMapper;
+
+	@Resource
+	private VideoInfoPostMapper<VideoInfoPost, VideoInfoPostQuery> videoInfoPostMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -126,5 +147,60 @@ public class UserMessageServiceImpl implements UserMessageService {
 	@Override
 	public Integer deleteUserMessageByMessageId(Integer messageId) {
 		return this.userMessageMapper.deleteByMessageId(messageId);
+	}
+
+	@Override
+	@Async
+	public void saveUserMessage(String videoId, String sendUserId, MessageTypeEnum messageTypeEnum, String content, Integer replyCommentId) {
+		VideoInfo videoInfo = videoInfoMapper.selectByVideoId(videoId);
+		if (videoInfo == null) {
+			return;
+		}
+		UserMessageExtendDTO userMessageExtendDTO = new UserMessageExtendDTO();
+		userMessageExtendDTO.setMessageContent(content);
+
+		// 收到人ID
+		String receiverUserId = videoInfo.getUserId();
+
+		// 收藏，点赞，已经记录的不再记录，只发送一次消息
+		if (ArrayUtils.contains(new Integer[]{MessageTypeEnum.LIKE.getType(), MessageTypeEnum.COLLECTION.getType()}, messageTypeEnum.getType())) {
+			UserMessageQuery userMessageQuery = new UserMessageQuery();
+			userMessageQuery.setUserId(receiverUserId);
+			userMessageQuery.setVideoId(videoId);
+			userMessageQuery.setMessageType(messageTypeEnum.getType());
+			Integer count = userMessageMapper.selectCount(userMessageQuery);
+			if (count > 0) {
+				return;
+			}
+		}
+
+		UserMessage userMessage = new UserMessage();
+		userMessage.setUserId(receiverUserId);
+		userMessage.setVideoId(videoId);
+		userMessage.setMessageType(messageTypeEnum.getType());
+		userMessage.setSendUserId(sendUserId);
+		userMessage.setReadType(MessageReadTypeEnum.UNREAD.getType());
+		userMessage.setCreateTime(new Date());
+
+		// 评论特殊处理
+		if (replyCommentId != null) {
+			VideoComment videoComment = videoCommentMapper.selectByCommentId(replyCommentId);
+			if (null != videoComment) {
+				receiverUserId = videoComment.getUserId();
+				userMessageExtendDTO.setMessageContentReply(videoComment.getContent());
+			}
+		}
+		// 自己给自己点赞，不发消息
+		if (receiverUserId.equals(sendUserId)) {
+			return;
+		}
+		// 系统消息
+		if (messageTypeEnum == MessageTypeEnum.SYS) {
+			VideoInfoPost videoInfoPost = videoInfoPostMapper.selectByVideoId(videoId);
+			Integer status = videoInfoPost.getStatus();
+			userMessageExtendDTO.setAuditStatus(status);
+		}
+		userMessage.setExtendJson(JsonUtil.convertObjToStr(userMessageExtendDTO));
+		userMessageMapper.insert(userMessage);
 	}
 }

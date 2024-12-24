@@ -1,6 +1,6 @@
 package com.easylive.web.controller;
 
-import com.easylive.annotation.GlobalInterceptor;
+import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.enums.VideoStatusEnum;
@@ -18,7 +18,6 @@ import com.easylive.exception.BusinessException;
 import com.easylive.service.*;
 import com.easylive.utils.JsonUtil;
 import com.easylive.utils.StringTools;
-import org.apache.coyote.Response;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
