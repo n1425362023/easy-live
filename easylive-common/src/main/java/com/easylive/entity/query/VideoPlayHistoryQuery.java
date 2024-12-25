@@ -35,6 +35,15 @@ public class VideoPlayHistoryQuery extends BaseParam {
 
 	private String lastUpdateTimeEnd;
 
+	private Boolean queryVideoInfo;
+
+	public Boolean getQueryVideoInfo() {
+		return queryVideoInfo;
+	}
+
+	public void setQueryVideoInfo(Boolean queryVideoInfo) {
+		this.queryVideoInfo = queryVideoInfo;
+	}
 
 	public void setUserId(String userId){
 		this.userId = userId;

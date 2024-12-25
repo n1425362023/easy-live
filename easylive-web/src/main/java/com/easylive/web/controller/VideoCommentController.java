@@ -91,7 +91,6 @@ public class VideoCommentController extends ABaseController {
         videoCommentQuery.setLoadChildren(true);
         videoCommentQuery.setpCommentId(Constants.ZERO);
         videoCommentQuery.setPageSize(Constants.LENGTH_15);
-        // TODO 置顶可优化
         videoCommentQuery.setOrderBy(reqVO.getOrderType() == 0 ? "top_type desc,like_count desc, comment_id desc" : "top_type desc,comment_id desc");
 
         PaginationResultVO<VideoComment> commentData = videoCommentService.findListByPage(videoCommentQuery);

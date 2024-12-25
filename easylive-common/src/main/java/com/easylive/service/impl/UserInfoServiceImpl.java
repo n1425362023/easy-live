@@ -11,17 +11,19 @@ import com.easylive.entity.constants.Constants;
 import com.easylive.entity.dto.SysSettingDto;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.enums.*;
+import com.easylive.entity.po.UserAction;
 import com.easylive.entity.po.UserFocus;
-import com.easylive.entity.query.UserFocusQuery;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.*;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.UserActionMapper;
 import com.easylive.mappers.UserFocusMapper;
+import com.easylive.mappers.VideoInfoMapper;
 import com.easylive.utils.CopyTools;
 import org.springframework.stereotype.Service;
 
-import com.easylive.entity.query.UserInfoQuery;
 import com.easylive.entity.po.UserInfo;
 import com.easylive.entity.vo.PaginationResultVO;
-import com.easylive.entity.query.SimplePage;
 import com.easylive.mappers.UserInfoMapper;
 import com.easylive.service.UserInfoService;
 import com.easylive.utils.StringTools;
@@ -43,6 +45,12 @@ public class UserInfoServiceImpl implements UserInfoService {
 
 	@Resource
 	private UserFocusMapper<UserFocus, UserFocusQuery> userFocusMapper;
+
+	@Resource
+	private UserActionMapper<UserAction, UserActionQuery> userActionMapper;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -259,7 +267,22 @@ public class UserInfoServiceImpl implements UserInfoService {
 		if (userInfo == null) {
 			throw new BusinessException(ResponseCodeEnum.CODE_404);
 		}
-		// TODO 获赞数 播放数
+		// 获赞数 播放数
+		UserActionQuery userActionQuery = new UserActionQuery();
+		userActionQuery.setVideoUserId(userId);
+		userActionQuery.setActionType(UserActionTypeEnum.VIDEO_LIKE.getType());
+		Integer likeCount = userActionMapper.selectCount(userActionQuery);
+		userInfo.setLikeCount(likeCount);
+
+		VideoInfoQuery videoInfoQuery = new VideoInfoQuery();
+		videoInfoQuery.setUserId(userId);
+		videoInfoQuery.setStatus(VideoStatusEnum.STATUS3.getStatus());
+		List<VideoInfo> videoInfoList = videoInfoMapper.selectList(videoInfoQuery);
+		Integer playCount = 0;
+		for (VideoInfo videoInfo : videoInfoList) {
+			playCount = playCount + Integer.valueOf(videoInfo.getPlayCount());
+		}
+		userInfo.setPlayCount(playCount);
 
 		Integer fansCount = userFocusMapper.selectFansCount(userId);
 		Integer focusCount = userFocusMapper.selectFocusCount(userId);

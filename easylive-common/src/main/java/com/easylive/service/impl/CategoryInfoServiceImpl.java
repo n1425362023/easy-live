@@ -8,7 +8,10 @@ import javax.annotation.Resource;
 
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.po.VideoInfo;
+import com.easylive.entity.query.VideoInfoQuery;
 import com.easylive.exception.BusinessException;
+import com.easylive.mappers.VideoInfoMapper;
 import org.springframework.stereotype.Service;
 
 import com.easylive.entity.enums.PageSize;
@@ -33,6 +36,9 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
 	@Resource
 	private RedisComponent redisComponent;
+
+	@Resource
+	private VideoInfoMapper<VideoInfo, VideoInfoQuery> videoInfoMapper;
 
 	/**
 	 * 根据条件查询列表
@@ -224,8 +230,13 @@ public class CategoryInfoServiceImpl implements CategoryInfoService {
 
 	@Override
 	public void delCategory(Integer categoryId) {
-		// TODO 查询分类下是否有视频，有则不能删除
-
+		// 查询分类下是否有视频，有则不能删除
+		VideoInfoQuery videoInfoQuery = new VideoInfoQuery();
+		videoInfoQuery.setpCategoryId(categoryId);
+		Integer count = videoInfoMapper.selectCount(videoInfoQuery);
+		if (count > 0) {
+			throw new BusinessException("当前分类下有视频，不能删除");
+		}
 		/**
 		 * 删除父分类时，子分类也要删除，需要修改xml Mybatis语句
 		 */

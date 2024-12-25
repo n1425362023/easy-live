@@ -9,6 +9,7 @@ import com.easylive.entity.enums.SearchOrderTypeEnum;
 import com.easylive.entity.po.VideoInfoFilePost;
 import com.easylive.service.VideoInfoPostService;
 import com.easylive.service.VideoInfoService;
+import com.easylive.service.VideoPlayHistoryService;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,9 @@ public class ExecuteQueueTask {
 
     @Resource
     private EsSearchComponent esSearchComponent;
+
+    @Resource
+    private VideoPlayHistoryService videoPlayHistoryService;
 
     /**
      * postConstruct 表示启动项目后就执行该方法
@@ -88,7 +92,8 @@ public class ExecuteQueueTask {
                     }
                     videoInfoPostService.addReadCount(videoPlayInfo.getVideoId());
                     if (!StringTools.isEmpty(videoPlayInfo.getUserId())) {
-                        // TODO 增加用户历史记录
+                        // 增加用户历史记录
+                        videoPlayHistoryService.saveHistory(videoPlayInfo.getUserId(), videoPlayInfo.getVideoId(), videoPlayInfo.getFileIndex());
                     }
                     // 按天记录视频播放量，后台管理使用
                     redisComponent.recordVideoPlayCount(videoPlayInfo.getVideoId());

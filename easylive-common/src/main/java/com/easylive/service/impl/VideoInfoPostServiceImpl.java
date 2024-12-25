@@ -536,7 +536,8 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 		if (ObjectUtils.isEmpty(dbVideoInfo)) {
 			// 这里需要给用户加硬币
 			SysSettingDto sysSetting = redisComponent.getSysSetting();
-			// TODO 给用户加硬币
+			// 给用户加硬币
+			userInfoMapper.updateCoinCountInfo(videoInfoPost.getUserId(), sysSetting.getPostVideoCoinCount());
 		}
 		/**
 		 * 拷贝对象到查看表中

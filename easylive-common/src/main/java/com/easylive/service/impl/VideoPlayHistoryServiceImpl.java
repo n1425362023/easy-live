@@ -1,5 +1,6 @@
 package com.easylive.service.impl;
 
+import java.util.Date;
 import java.util.List;
 
 import javax.annotation.Resource;
@@ -126,5 +127,16 @@ public class VideoPlayHistoryServiceImpl implements VideoPlayHistoryService {
 	@Override
 	public Integer deleteVideoPlayHistoryByUserIdAndVideoId(String userId, String videoId) {
 		return this.videoPlayHistoryMapper.deleteByUserIdAndVideoId(userId, videoId);
+	}
+
+	@Override
+	public void saveHistory(String userId, String videoId, Integer fileIndex) {
+		VideoPlayHistory playHistory = new VideoPlayHistory();
+		playHistory.setUserId(userId);
+		playHistory.setVideoId(videoId);
+		playHistory.setFileIndex(fileIndex);
+		playHistory.setLastUpdateTime(new Date());
+
+		videoPlayHistoryMapper.insertOrUpdate(playHistory);
 	}
 }

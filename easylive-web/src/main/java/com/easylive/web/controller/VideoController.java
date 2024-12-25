@@ -105,7 +105,7 @@ public class VideoController extends ABaseController {
         resultVO.setVideoInfo(dbVideoInfo);
 
         List<UserAction> userActionList = new ArrayList<>();
-        // TODO 获取用户行为（点赞，投币，收藏）
+        // 获取用户行为（点赞，投币，收藏）
         TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
         if (!ObjectUtils.isEmpty(tokenUserInfoDto)) {
             UserActionQuery actionQuery = new UserActionQuery();

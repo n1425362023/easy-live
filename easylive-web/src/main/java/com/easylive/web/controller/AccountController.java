@@ -3,6 +3,11 @@ package com.easylive.web.controller;
 import java.awt.*;
 import java.io.IOException;
 
+import com.easylive.entity.enums.QueryUserFocusEnum;
+import com.easylive.entity.po.UserInfo;
+import com.easylive.entity.query.UserFocusQuery;
+import com.easylive.entity.response.account.AccountGetUserCountInfoRspVO;
+import com.easylive.service.UserFocusService;
 import com.easylive.web.annotation.GlobalInterceptor;
 import com.easylive.entity.component.RedisComponent;
 import com.easylive.entity.constants.Constants;
@@ -39,6 +44,9 @@ public class AccountController extends ABaseController{
 
 	@Resource
 	private RedisComponent redisComponent;
+
+	@Resource
+	private UserFocusService userFocusService;
 
 	@PostMapping("/checkCode")
 	public ResponseVO checkCode() throws IOException, FontFormatException {
@@ -83,7 +91,6 @@ public class AccountController extends ABaseController{
 			String ipAddr = getIpAddr();
 			TokenUserInfoDto tokenUserInfoDto = userInfoService.login(reqVO.getEmail(), reqVO.getPassword(), ipAddr);
 			saveToken2Cookie(response, tokenUserInfoDto.getToken());
-			// TODO 设置粉丝数量，硬币数量，关注数量  dto中的对象
 			return getSuccessResponseVO(tokenUserInfoDto);
 		} finally {
 			redisComponent.deleteCheckCodeByKey(reqVO.getCheckCodeKey());
@@ -105,7 +112,6 @@ public class AccountController extends ABaseController{
 			redisComponent.saveTokenInfo(tokenUserInfoDto);
 		}
 		saveToken2Cookie(response, tokenUserInfoDto.getToken());
-		// TODO 设置粉丝数量，硬币数量，关注数量  dto中的对象
 		return getSuccessResponseVO(tokenUserInfoDto);
 	}
 
@@ -126,6 +132,32 @@ public class AccountController extends ABaseController{
 		if (!redisCheckCode.equalsIgnoreCase(checkCode)) {
 			throw new BusinessException("验证码错误");
 		}
+	}
+
+	@PostMapping("/getUserCountInfo")
+	@GlobalInterceptor(checkLogin = true)
+	public ResponseVO getUserCountInfo() {
+		TokenUserInfoDto tokenUserInfoDto = getTokenUserInfoDto();
+		UserFocusQuery query = new UserFocusQuery();
+		/**
+		 * 0: 关联关注
+		 * 1: 关联粉丝
+		 */
+		query.setQueryType(QueryUserFocusEnum.QUERY_FOCUS.getCode());
+		query.setUserId(tokenUserInfoDto.getUserId());
+		Integer focusCount = userFocusService.findCountByParam(query);
+
+		query.setQueryType(QueryUserFocusEnum.QUERY_FANS.getCode());
+		Integer fansCount = userFocusService.findCountByParam(query);
+
+		UserInfo userInfo = userInfoService.getUserInfoByUserId(tokenUserInfoDto.getUserId());
+
+		AccountGetUserCountInfoRspVO rspVO = new AccountGetUserCountInfoRspVO();
+		rspVO.setFocusCount(focusCount);
+		rspVO.setFansCount(fansCount);
+		rspVO.setCurrentCoinCount(userInfo.getCurrentIconCount());
+
+		return getSuccessResponseVO(rspVO);
 	}
 
 }
