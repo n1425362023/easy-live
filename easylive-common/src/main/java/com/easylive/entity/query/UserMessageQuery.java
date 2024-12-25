@@ -59,6 +59,25 @@ public class UserMessageQuery extends BaseParam {
 
 	private String extendJsonFuzzy;
 
+	private Boolean queryUserInfo;
+
+	private Boolean queryVideoInfo;
+
+	public Boolean getQueryUserInfo() {
+		return queryUserInfo;
+	}
+
+	public void setQueryUserInfo(Boolean queryUserInfo) {
+		this.queryUserInfo = queryUserInfo;
+	}
+
+	public Boolean getQueryVideoInfo() {
+		return queryVideoInfo;
+	}
+
+	public void setQueryVideoInfo(Boolean queryVideoInfo) {
+		this.queryVideoInfo = queryVideoInfo;
+	}
 
 	public void setMessageId(Integer messageId){
 		this.messageId = messageId;

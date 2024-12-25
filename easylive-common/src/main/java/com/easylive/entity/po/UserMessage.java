@@ -1,6 +1,8 @@
 package com.easylive.entity.po;
 
 import java.util.Date;
+
+import com.easylive.entity.dto.UserMessageExtendDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.utils.DateUtil;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -57,6 +59,55 @@ public class UserMessage implements Serializable {
 	 */
 	private String extendJson;
 
+	private UserMessageExtendDTO extendDto;
+
+	public UserMessageExtendDTO getExtendDto() {
+		return extendDto;
+	}
+
+	public void setExtendDto(UserMessageExtendDTO extendDto) {
+		this.extendDto = extendDto;
+	}
+
+	private String sendUserAvatar;
+
+	private String sendUserName;
+
+	private String videoName;
+
+	private String videoCover;
+
+	public String getSendUserAvatar() {
+		return sendUserAvatar;
+	}
+
+	public void setSendUserAvatar(String sendUserAvatar) {
+		this.sendUserAvatar = sendUserAvatar;
+	}
+
+	public String getSendUserName() {
+		return sendUserName;
+	}
+
+	public void setSendUserName(String sendUserName) {
+		this.sendUserName = sendUserName;
+	}
+
+	public String getVideoCover() {
+		return videoCover;
+	}
+
+	public void setVideoCover(String videoCover) {
+		this.videoCover = videoCover;
+	}
+
+	public String getVideoName() {
+		return videoName;
+	}
+
+	public void setVideoName(String videoName) {
+		this.videoName = videoName;
+	}
 
 	public void setMessageId(Integer messageId){
 		this.messageId = messageId;

@@ -2,10 +2,13 @@ package com.easylive.service;
 
 import java.util.List;
 
+import com.easylive.entity.dto.UserMessageCountDTO;
 import com.easylive.entity.enums.MessageTypeEnum;
 import com.easylive.entity.query.UserMessageQuery;
 import com.easylive.entity.po.UserMessage;
 import com.easylive.entity.vo.PaginationResultVO;
+
+import javax.validation.constraints.NotNull;
 
 
 /**
@@ -80,4 +83,9 @@ public interface UserMessageService {
 	 */
 	void saveUserMessage(String videoId, String userId, MessageTypeEnum messageTypeEnum, String content, Integer replyCommentId);
 
+	List<UserMessageCountDTO> findNoReadCountGroup(String userId);
+
+	void readAllMessages(String userId, Integer messageType);
+
+	void deleteMessage(String userId, Integer messageId);
 }

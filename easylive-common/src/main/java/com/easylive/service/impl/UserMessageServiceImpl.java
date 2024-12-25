@@ -5,13 +5,16 @@ import java.util.List;
 
 import javax.annotation.Resource;
 
+import com.easylive.entity.dto.UserMessageCountDTO;
 import com.easylive.entity.dto.UserMessageExtendDTO;
 import com.easylive.entity.enums.MessageReadTypeEnum;
 import com.easylive.entity.enums.MessageTypeEnum;
+import com.easylive.entity.enums.ResponseCodeEnum;
 import com.easylive.entity.po.VideoComment;
 import com.easylive.entity.po.VideoInfo;
 import com.easylive.entity.po.VideoInfoPost;
 import com.easylive.entity.query.*;
+import com.easylive.exception.BusinessException;
 import com.easylive.mappers.VideoCommentMapper;
 import com.easylive.mappers.VideoInfoMapper;
 import com.easylive.mappers.VideoInfoPostMapper;
@@ -202,5 +205,35 @@ public class UserMessageServiceImpl implements UserMessageService {
 		}
 		userMessage.setExtendJson(JsonUtil.convertObjToStr(userMessageExtendDTO));
 		userMessageMapper.insert(userMessage);
+	}
+
+	@Override
+	public List<UserMessageCountDTO> findNoReadCountGroup(String userId) {
+		return userMessageMapper.selectNoReadCountGroup(userId);
+	}
+
+	@Override
+	public void readAllMessages(String userId, Integer messageType) {
+		MessageTypeEnum messageTypeEnum = MessageTypeEnum.getByType(messageType);
+		if (messageTypeEnum == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		UserMessageQuery userMessageQuery = new UserMessageQuery();
+		userMessageQuery.setUserId(userId);
+		userMessageQuery.setReadType(MessageReadTypeEnum.UNREAD.getType());
+		userMessageQuery.setMessageType(messageType);
+
+		UserMessage updateBean = new UserMessage();
+		updateBean.setReadType(MessageReadTypeEnum.READ.getType());
+		userMessageMapper.updateByParam(updateBean, userMessageQuery);
+	}
+
+	@Override
+	public void deleteMessage(String userId, Integer messageId) {
+		UserMessageQuery userMessageQuery = new UserMessageQuery();
+		userMessageQuery.setUserId(userId);
+		userMessageQuery.setMessageId(messageId);
+		userMessageQuery.setReadType(MessageReadTypeEnum.READ.getType());
+		userMessageMapper.deleteByParam(userMessageQuery);
 	}
 }
