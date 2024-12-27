@@ -19,6 +19,7 @@ import javax.annotation.Resource;
 import java.io.File;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -229,5 +230,9 @@ public class RedisComponent {
         // 按天的计数器
         String date = DateUtil.format(new Date(), DateTimePatternEnum.YYYY_MM_DD.getPattern());
         redisUtils.incrementex(Constants.REDIS_KEY_VIDEO_PLAY_COUNT + date + ":" + videoId, Constants.REDIS_KEY_EXPIRES_ONE_DAY * 2);
+    }
+
+    public Map<String, Integer> getVideoPlayCount(String date) {
+        return redisUtils.getBatch(Constants.REDIS_KEY_VIDEO_PLAY_COUNT + date);
     }
 }

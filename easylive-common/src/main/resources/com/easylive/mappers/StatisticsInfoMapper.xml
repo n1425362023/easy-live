@@ -52,6 +52,12 @@
 			<if test="query.userIdFuzzy!= null  and query.userIdFuzzy!=''">
 				 and  s.user_id like concat('%', #{query.userIdFuzzy}, '%')
 			</if>
+		 <if test="query.statisticsDateStart!= null and query.statisticsDateStart!=''">
+			 <![CDATA[ and  s.statistics_date>=str_to_date(#{query.statisticsDateStart}, '%Y-%m-%d') ]]>
+		 </if>
+		 <if test="query.statisticsDateEnd!= null and query.statisticsDateEnd!=''">
+			 <![CDATA[ and  s.statistics_date< date_sub(str_to_date(#{query.statisticsDateEnd},'%Y-%m-%d'),interval -1 day) ]]>
+		 </if>
 	 </where>
 	</sql>
 
@@ -238,6 +244,45 @@
 	<!-- 根据PrimaryKey获取对象-->
 	<select id="selectByStatisticsDateAndUserIdAndDataType" resultMap="base_result_map" >
 		select <include refid="base_column_list" /> from statistics_info s where statistics_date=#{statisticsDate} and user_id=#{userId} and data_type=#{dataType}
+	</select>
+
+    <select id="selectStatisticsFans" resultMap="base_result_map">
+		SELECT focus_user_id user_id, ifnull(count(1),0) statistics_count  FROM `user_focus` where
+		<![CDATA[ date_format(focus_time, '%Y-%m-%d')=#{statisticDate} ]]>
+		GROUP BY focus_user_id
+	</select>
+
+	<select id="selectStatisticsComments" resultMap="base_result_map">
+		select video_user_id user_id, ifnull(count(1),0) statistics_count from video_comment where
+	   <![CDATA[ date_format(post_time, '%Y-%m-%d')=#{statisticDate} ]]>
+		GROUP BY video_user_id
+	</select>
+
+	<select id="selectStatisticsAction" resultMap="base_result_map">
+		select video_user_id user_id, ifnull(count(1),0) statistics_count from user_action where
+		 <![CDATA[ date_format(action_time, '%Y-%m-%d')=#{statisticDate} ]]>
+		and action_type = #{actionType}
+		GROUP BY video_user_id
+	</select>
+	<select id="selectStatisticsDanmus" resultMap="base_result_map">
+		select vi.user_id user_id, ifnull(count(1),0) statistics_count from video_danmu vd left join video_info vi ON vd.video_id = vi.video_id where
+    	<![CDATA[ date_format(vd.post_time, '%Y-%m-%d')=#{statisticDate} ]]>
+		GROUP BY vi.user_id
+	</select>
+
+	<select id="selectTotalCountInfo" resultType="java.util.Map">
+		select ifnull(sum(play_count), 0) playCount,
+		       ifnull(sum(like_count), 0) likeCount,
+		       ifnull(sum(danmu_count), 0) danmuCount,
+		       ifnull(sum(comment_count), 0) commentCount,
+		       ifnull(sum(coin_count), 0) coinCount,
+		       ifnull(sum(collect_count), 0) collectCount
+		from video_info
+		<where>
+			<if test="userId != null and userId != ''">
+				and user_id = #{userId}
+			</if>
+		</where>
 	</select>
 
 </mapper>

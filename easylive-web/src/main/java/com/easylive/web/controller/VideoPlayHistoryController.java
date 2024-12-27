@@ -3,9 +3,11 @@ package com.easylive.web.controller;
 import com.easylive.entity.dto.TokenUserInfoDto;
 import com.easylive.entity.query.VideoPlayHistoryQuery;
 import com.easylive.entity.vo.ResponseVO;
+import com.easylive.service.StatisticsInfoService;
 import com.easylive.service.VideoPlayHistoryService;
 import com.easylive.web.annotation.GlobalInterceptor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +25,9 @@ public class VideoPlayHistoryController extends ABaseController {
 
     @Resource
     private VideoPlayHistoryService videoPlayHistoryService;
+
+    @Resource
+    private StatisticsInfoService statisticsInfoService;
 
     @PostMapping("/loadHistory")
     @GlobalInterceptor(checkLogin = true)

@@ -1,6 +1,7 @@
 package com.easylive.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.easylive.entity.query.StatisticsInfoQuery;
 import com.easylive.entity.po.StatisticsInfo;
@@ -69,4 +70,7 @@ public interface StatisticsInfoService {
 	 */
 	Integer deleteStatisticsInfoByStatisticsDateAndUserIdAndDataType(String statisticsDate,String userId,Integer dataType);
 
+    void statisticData();
+
+	Map<String, Integer> getStatisticsInfoActualTime(String userId);
 }
