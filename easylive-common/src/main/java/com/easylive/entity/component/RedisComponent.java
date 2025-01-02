@@ -133,6 +133,10 @@ public class RedisComponent {
         return sysSettingDto;
     }
 
+    public void saveSysSetting(SysSettingDto sysSettingDto) {
+        redisUtils.set(Constants.REDIS_KEY_SYS_SETTING, sysSettingDto);
+    }
+
     public void updateUploadFileDto(String userId, UploadingFileDto uploadFileDto) {
         redisUtils.setex(Constants.REDIS_KEY_PRE_UPLOAD_VIDEO + userId + ":" + uploadFileDto.getUploadId() + ":",
                 uploadFileDto, Constants.REDIS_KEY_EXPIRES_ONE_DAY);

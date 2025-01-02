@@ -2,24 +2,28 @@ package com.easylive.admin.controller;
 
 import com.easylive.entity.config.AppConfig;
 import com.easylive.entity.constants.Constants;
+import com.easylive.entity.dto.TokenUserInfoDto;
+import com.easylive.entity.dto.VideoPlayInfoDTO;
 import com.easylive.entity.enums.DateTimePatternEnum;
 import com.easylive.entity.enums.ResponseCodeEnum;
+import com.easylive.entity.po.VideoInfoFile;
 import com.easylive.entity.request.category.AdminGetSourceReqVO;
 import com.easylive.entity.request.category.AdminUploadImageReqVO;
 import com.easylive.entity.vo.ResponseVO;
 import com.easylive.exception.BusinessException;
+import com.easylive.service.VideoInfoFileService;
 import com.easylive.utils.DateUtil;
 import com.easylive.utils.FFmpegUtils;
 import com.easylive.utils.StringTools;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.constraints.NotBlank;
 import java.io.*;
 import java.util.Date;
 
@@ -38,6 +42,9 @@ public class FileController extends ABaseController {
 
     @Resource
     private FFmpegUtils fFmpegUtils;
+
+    @Resource
+    private VideoInfoFileService videoInfoFileService;
 
     /**
      * 上传图片，返回图片路径，保存的时候将路径保存到数据库中
@@ -110,6 +117,32 @@ public class FileController extends ABaseController {
          * cover/202411/eFyuetVRfzdClgMRFOPqmGFmioMHNs.png
          */
         readFile(response, reqVO.getSourceName());
+    }
+
+
+    /**
+     * 通过fileId，读取视频文件，返回m3u8文件
+     * @param fileId
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @GetMapping("/videoResource/{fileId}")
+    public void videoResource(@PathVariable("fileId") @NotBlank String fileId, HttpServletResponse response) {
+        VideoInfoFile videoInfoFile = videoInfoFileService.getVideoInfoFileByFileId(fileId);
+        String filePath = videoInfoFile.getFilePath();
+        readFile(response, filePath + "/" + Constants.M3U8_NAME);
+    }
+
+    /**
+     * 获取到m3u8文件，再接着获取ts文件
+     * @param fileId
+     */
+    @GetMapping("/videoResource/{fileId}/{ts}")
+    public void videoResourceTs(@PathVariable("fileId") @NotBlank String fileId,
+                                @PathVariable("ts") @NotBlank String ts,
+                                HttpServletResponse response) {
+        VideoInfoFile videoInfoFile = videoInfoFileService.getVideoInfoFileByFileId(fileId);
+        String filePath = videoInfoFile.getFilePath();
+        readFile(response, filePath + "/" + ts);
     }
 
     /**

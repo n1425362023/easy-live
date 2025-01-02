@@ -83,4 +83,6 @@ public interface VideoInfoPostService {
 	void changeVideoInteraction(String userId, String videoId, String interaction);
 
 	void addReadCount(String videoId);
+
+	void updateRecommendType(String videoId);
 }

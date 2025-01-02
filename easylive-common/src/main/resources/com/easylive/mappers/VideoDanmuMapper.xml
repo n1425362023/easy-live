@@ -93,6 +93,9 @@
 			<if test="query.colorFuzzy!= null  and query.colorFuzzy!=''">
 				 and  v.color like concat('%', #{query.colorFuzzy}, '%')
 			</if>
+			 <if test="query.videoNameFuzzy!= null  and query.videoNameFuzzy!=''">
+				 and  vi.video_name like concat('%', #{query.videoNameFuzzy}, '%')
+			 </if>
 	 </where>
 	</sql>
 
@@ -126,7 +129,14 @@
 
 	<!-- 查询数量-->
 	<select id="selectCount" resultType="java.lang.Integer" >
-		 SELECT count(1) FROM video_danmu v <include refid="query_condition" />
+		 SELECT count(1) FROM video_danmu v
+		<if test="query.queryUserInfo">
+			left join user_info u on v.user_id = u.user_id
+		</if>
+		<if test="query.queryVideoInfo">
+			left join video_info vi on v.video_id = vi.video_id
+		</if>
+		 <include refid="query_condition" />
 	</select>
 
 	<!-- 插入 （匹配有值的字段）-->

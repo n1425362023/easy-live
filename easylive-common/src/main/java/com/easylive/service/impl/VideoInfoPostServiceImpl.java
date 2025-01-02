@@ -674,4 +674,31 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 	public void addReadCount(String videoId) {
 		videoInfoMapper.updateCountInfo(videoId, UserActionTypeEnum.VIDEO_PLAY.getField(), Constants.ONE);
 	}
+
+	@Override
+	public void updateRecommendType(String videoId) {
+		VideoInfo videoInfo = videoInfoMapper.selectByVideoId(videoId);
+		if (videoInfo == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		VideoRecommendTypeEnum recommendTypeEnum = VideoRecommendTypeEnum.getEnumByCode(videoInfo.getRecommendType());
+		if (recommendTypeEnum == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		VideoInfoQuery query = new VideoInfoQuery();
+		VideoInfo updateInfo = new VideoInfo();
+		query.setVideoId(videoId);
+		switch (recommendTypeEnum) {
+			case RECOMMEND:
+				updateInfo.setRecommendType(VideoRecommendTypeEnum.NOT_RECOMMEND.getCode());
+				query.setRecommendType(VideoRecommendTypeEnum.RECOMMEND.getCode());
+				break;
+			case NOT_RECOMMEND:
+				updateInfo.setRecommendType(VideoRecommendTypeEnum.RECOMMEND.getCode());
+				query.setRecommendType(VideoRecommendTypeEnum.NOT_RECOMMEND.getCode());
+				break;
+		}
+
+		videoInfoMapper.updateByParam(updateInfo, query);
+	}
 }

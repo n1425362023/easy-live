@@ -112,6 +112,16 @@ public class VideoInfoPostQuery extends BaseParam {
 
 	private Boolean queryUserInfo;
 
+	private Integer queryRecommendInfo;
+
+	public Integer getQueryRecommendInfo() {
+		return queryRecommendInfo;
+	}
+
+	public void setQueryRecommendInfo(Integer queryRecommendInfo) {
+		this.queryRecommendInfo = queryRecommendInfo;
+	}
+
 	public Boolean getQueryUserInfo() {
 		return queryUserInfo;
 	}

@@ -92,6 +92,9 @@
 			<if test="query.duration != null">
 				 and  v.duration = #{query.duration}
 			</if>
+			<if test="query.queryRecommendInfo != null">
+				and c.recommend_type = #{query.queryRecommendInfo}
+			</if>
 	</sql>
 	<!-- 通用条件列-->
 	<sql id="base_condition">
@@ -173,7 +176,15 @@
 
 	<!-- 查询数量-->
 	<select id="selectCount" resultType="java.lang.Integer" >
-		 SELECT count(1) FROM video_info_post v <include refid="query_condition" />
+		 SELECT count(1)
+		 FROM video_info_post v
+		<if test="query.queryCountInfo">
+			LEFT JOIN user_info u ON v.user_id = u.user_id
+		</if>
+		<if test="query.queryCountInfo">
+			LEFT JOIN video_info c ON v.video_id = c.video_id
+		</if>
+		 <include refid="query_condition" />
 	</select>
 
 	<!-- 插入 （匹配有值的字段）-->

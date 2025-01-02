@@ -261,7 +261,7 @@ public class StatisticsInfoServiceImpl implements StatisticsInfoService {
 			// 查询fansCount
 			resultMap.put("fansCount", userFocusMapper.selectFansCount(userId));
 		} else {
-			resultMap.put("fansCount", userInfoMapper.selectCount(new UserInfoQuery()));
+			resultMap.put("userCount", userInfoMapper.selectCount(new UserInfoQuery()));
 		}
 		return resultMap;
 	}
