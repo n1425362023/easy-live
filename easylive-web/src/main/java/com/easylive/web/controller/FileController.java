@@ -253,7 +253,7 @@ public class FileController extends ABaseController {
             return;
         }
         try (OutputStream out = response.getOutputStream();
-             InputStream in = new FileInputStream(file)) {
+            InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[1024];
             int len = 0;
             while ((len = in.read(buffer)) != -1) {

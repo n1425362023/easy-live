@@ -197,7 +197,7 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 				throw new BusinessException(ResponseCodeEnum.CODE_600);
 			}
 			/**
-			 * 转码中和审核中不嫩修改
+			 * 转码中和审核中不能修改
 			 */
 			VideoStatusEnum videoStatusEnum = VideoStatusEnum.getByStatus(dbVideoInfoPost.getStatus());
 			if (videoStatusEnum.equals(VideoStatusEnum.STATUS0) || videoStatusEnum.equals(VideoStatusEnum.STATUS2)) {
@@ -414,7 +414,7 @@ public class VideoInfoPostServiceImpl implements VideoInfoPostService {
 	 * 最终只保留 .ts 切片文件和 m3u8索引文件
 	 * @param completeVideo
 	 */
-	private void convertVideo2Ts(String completeVideo) {
+	private void  convertVideo2Ts(String completeVideo) {
 		File videoFile = new File(completeVideo);
 		// ts文件的存放路径
 		File tsFolder = videoFile.getParentFile();
